@@ -47,7 +47,7 @@ Engineer types incident description
 
 - **OpenAI-compatible API** — drop-in for any OpenAI SDK client or UI
 - **5 LLM providers** — Groq, OpenAI, Anthropic, OpenRouter, Ollama (swap at query time)
-- **Local embeddings** — `all-MiniLM-L6-v2` via sentence-transformers, zero API cost
+- **Local embeddings** — `BAAI/bge-m3` by default, with dense and sparse retrieval when enabled; no embedding API calls
 - **Incremental crawling** — manifest-based; only re-crawls new/changed pages
 - **Per-product filtering** — scope retrieval to ZIA, ZPA, or ZDX
 - **System health checker** — `make doctor` shows everything at a glance
@@ -93,6 +93,8 @@ make doctor
 ## Configuration (`.env`)
 
 Copy `.env.example` to `.env` and fill in your values.
+
+**Before sharing access:** replace the example `API_KEY` and `WEBUI_SECRET_KEY` values with unique, strong secrets in `.env`; do not commit that file. The example token in commands below must match your configured `API_KEY`. Keep services restricted to trusted networks.
 
 | Variable | Default | Description |
 |---|---|---|
