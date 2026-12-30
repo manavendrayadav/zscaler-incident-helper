@@ -60,6 +60,11 @@ class TestConfigDefaults:
         assert isinstance(cfg.MIN_SCORE, float)
         assert cfg.MIN_SCORE == 0.3
 
+    def test_reranker_model_default_and_override(self):
+        assert self._fresh_config().RERANKER_MODEL == "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        cfg = self._fresh_config({"RERANKER_MODEL": "some/other-reranker"})
+        assert cfg.RERANKER_MODEL == "some/other-reranker"
+
     def test_allowed_origins_is_list(self):
         cfg = self._fresh_config()
         assert isinstance(cfg.ALLOWED_ORIGINS, list)

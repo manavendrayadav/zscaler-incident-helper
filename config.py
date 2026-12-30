@@ -38,6 +38,7 @@ class Config:
 
     # RAG quality
     MIN_SCORE: float = float(os.getenv("MIN_SCORE", "0.3"))
+    RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 
     # Crawl4AI Docker service
     CRAWL4AI_BASE_URL: str = os.getenv("CRAWL4AI_BASE_URL", "http://localhost:11235")

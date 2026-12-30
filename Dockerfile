@@ -22,11 +22,14 @@ from FlagEmbedding import BGEM3FlagModel; \
 model = BGEM3FlagModel('BAAI/bge-m3', use_fp16=True); \
 print('OK bge-m3 cached')"
 
-# cross-encoder: ~90 MB  (re-ranker for retrieval quality)
+# cross-encoder: ~90 MB for the default (re-ranker for retrieval quality).
+# Set RERANKER_MODEL in .env to change it; compose passes it here as a build arg.
+ARG RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RUN python -c "\
+import os; \
 from sentence_transformers import CrossEncoder; \
-CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2'); \
-print('OK cross-encoder cached')"
+CrossEncoder(os.environ['RERANKER_MODEL']); \
+print('OK cross-encoder cached:', os.environ['RERANKER_MODEL'])"
 
 # ─────────────────────────────────────────────────────────────────────────────
 

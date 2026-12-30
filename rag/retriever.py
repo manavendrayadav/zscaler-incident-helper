@@ -47,7 +47,7 @@ def _get_reranker():
     if _reranker is None:
         from sentence_transformers import CrossEncoder
 
-        _reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+        _reranker = CrossEncoder(cfg.RERANKER_MODEL)
     return _reranker
 
 
