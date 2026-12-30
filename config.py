@@ -40,6 +40,10 @@ class Config:
     MIN_SCORE: float = float(os.getenv("MIN_SCORE", "0.3"))
     RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
 
+    # Scope retrieval to ZIA/ZPA/ZDX when the question clearly names one (off by default;
+    # measure with `make eval`). An explicit product_filter on the request always wins.
+    AUTO_PRODUCT_ROUTING: bool = os.getenv("AUTO_PRODUCT_ROUTING", "false").lower() == "true"
+
     # Contextual retrieval (opt-in via `ingest.py --contextual`); blank = use DEFAULT_*
     CONTEXT_PROVIDER: str = os.getenv("CONTEXT_PROVIDER", "")
     CONTEXT_MODEL: str = os.getenv("CONTEXT_MODEL", "")

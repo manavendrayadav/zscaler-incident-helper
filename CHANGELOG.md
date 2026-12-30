@@ -13,6 +13,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Retrieval eval harness** — `make eval` scores Hit@k / Recall@k / MRR against `eval/golden.jsonl`, saves each run to `eval/results/` and diffs against an earlier one (`--compare`). Add real incident questions to the golden set.
 - **Configurable reranker** — `RERANKER_MODEL` (default unchanged); the Docker build bakes the chosen model into the image. Candidate: `tomaarsen/Qwen3-Reranker-0.6B-seq-cls`.
 - **Contextual retrieval (opt-in)** — `make ingest-contextual` has an LLM write one line of context per chunk before embedding. Cached and resumable.
+- **Auto product routing (opt-in)** — `AUTO_PRODUCT_ROUTING=true` scopes retrieval to ZIA/ZPA/ZDX when the question clearly names one product; an explicit `product_filter` wins, and a thin result falls back to an unfiltered search.
 - `scripts/list_models.py` — lists the model IDs each provider's API currently serves for your keys.
 - Anthropic Claude 5 model IDs.
 

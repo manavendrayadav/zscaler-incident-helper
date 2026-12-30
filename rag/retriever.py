@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from config import cfg
 from pipeline.embedder import embed_query
+from rag.query_router import detect_product
 
 
 @dataclass
@@ -107,6 +108,22 @@ def _search_hybrid(client, query: dict, limit: int, search_filter) -> list[Sourc
     return _hits_to_chunks(response.points)
 
 
+def _fetch_candidates(
+    client, query_embedding, limit: int, product: str | None
+) -> list[SourceChunk]:
+    """Search Qdrant (hybrid or dense), optionally restricted to one product."""
+    from qdrant_client.models import FieldCondition, Filter, MatchValue
+
+    search_filter = None
+    if product:
+        search_filter = Filter(
+            must=[FieldCondition(key="product", match=MatchValue(value=product))]
+        )
+    if isinstance(query_embedding, dict):
+        return _search_hybrid(client, query_embedding, limit, search_filter)
+    return _search_dense(client, query_embedding, limit, search_filter)
+
+
 def retrieve(
     query: str,
     top_k: int | None = None,
@@ -121,24 +138,22 @@ def retrieve(
         product_filter: Optional Zscaler product slug to restrict results
                         (e.g. "zia", "zpa", "zdx").
     """
-    from qdrant_client.models import FieldCondition, Filter, MatchValue
-
     top_k = top_k or cfg.TOP_K
     query_embedding = embed_query(query)
     client = _get_qdrant_client()
-
-    search_filter = None
-    if product_filter:
-        search_filter = Filter(
-            must=[FieldCondition(key="product", match=MatchValue(value=product_filter))]
-        )
-
     candidate_limit = min(top_k * 4, 20)
 
-    if isinstance(query_embedding, dict):
-        candidates = _search_hybrid(client, query_embedding, candidate_limit, search_filter)
-    else:
-        candidates = _search_dense(client, query_embedding, candidate_limit, search_filter)
+    # Optional auto-routing: scope to the product the question is clearly about. Only applies
+    # when the caller gave no explicit filter, and falls back to an unfiltered search if the
+    # scoped one finds too little (wrong guess must never hide the right page).
+    auto_routed = False
+    if not product_filter and cfg.AUTO_PRODUCT_ROUTING:
+        product_filter = detect_product(query)
+        auto_routed = product_filter is not None
+
+    candidates = _fetch_candidates(client, query_embedding, candidate_limit, product_filter)
+    if auto_routed and len(candidates) < 2:
+        candidates = _fetch_candidates(client, query_embedding, candidate_limit, None)
 
     if not candidates:
         return []
