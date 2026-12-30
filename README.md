@@ -122,7 +122,7 @@ Copy `.env.example` to `.env` and fill in your values.
 |---|---|---|
 | **Groq** | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `mixtral-8x7b`, `gemma2-9b` | Free tier, fast |
 | **OpenAI** | `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `gpt-3.5-turbo` | Pay-per-use |
-| **Anthropic** | `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-3-5` | Pay-per-use |
+| **Anthropic** | `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` (older 4.x IDs still listed) | Pay-per-use |
 | **OpenRouter** | `anthropic/claude-sonnet-4-5`, `openai/gpt-4o-mini`, `meta-llama/...`, and more | Pay-per-use aggregator |
 | **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `qwen2.5` | **Fully local/private** |
 

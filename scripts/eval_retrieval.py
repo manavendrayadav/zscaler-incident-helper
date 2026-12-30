@@ -46,7 +46,15 @@ def main() -> int:
     ap.add_argument("--min-hit", type=float, default=0.0, help="exit 1 if Hit@k is below this")
     ap.add_argument("--compare", type=Path, help="earlier results JSON to diff against")
     ap.add_argument("--label", default="", help="free-text note stored with the run")
+    ap.add_argument(
+        "--min-score",
+        type=float,
+        default=None,
+        help="override MIN_SCORE for this run (0 disables the Qdrant-score cut-off)",
+    )
     args = ap.parse_args()
+    if args.min_score is not None:
+        cfg.MIN_SCORE = args.min_score
 
     from rag.retriever import retrieve  # imported late: loads embedding + reranker models
 

@@ -637,9 +637,13 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 | OpenWebUI model ID | Anthropic model | Notes |
 |--------------------|----------------|-------|
-| `zih/anthropic-claude-opus-4-5` | claude-opus-4-5 | Most capable |
-| `zih/anthropic-claude-sonnet-4-5` | claude-sonnet-4-5 | Balanced speed/quality |
-| `zih/anthropic-claude-haiku-3-5` | claude-haiku-3-5 | Fastest, default |
+| `zih/anthropic-claude-fable-5-2` | claude-fable-5-2 | Most capable |
+| `zih/anthropic-claude-opus-5-6` | claude-opus-5-6 | Highest quality / long context |
+| `zih/anthropic-claude-sonnet-5-6` | claude-sonnet-5-6 | Balanced speed/quality |
+| `zih/anthropic-claude-haiku-5-5` | claude-haiku-5-5 | Fastest, default |
+
+Older 4.x IDs (`claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-3-5`) are still listed so
+existing selections keep working. Run `python scripts/list_models.py` to see the IDs your keys can use.
 
 Get your key at `console.anthropic.com`. US-based (SOC 2 compliant) — **never send internal logs or screenshots.**
 
