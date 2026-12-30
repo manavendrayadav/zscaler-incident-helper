@@ -1,0 +1,16 @@
+{"question": "Users get Kerberos authentication errors with Zscaler, what do the error codes mean?", "expected_urls": ["https://help.zscaler.com/zia/zia-error-codes-kerberos-authentication"]}
+{"question": "How do I configure Google Chrome to use a PAC file?", "expected_urls": ["https://help.zscaler.com/zia/configuring-google-chrome-use-pac-file"]}
+{"question": "What is a PAC file and how does it work with Zscaler?", "expected_urls": ["https://help.zscaler.com/zia/understanding-pac-file"]}
+{"question": "Certificate pinning is breaking apps when SSL inspection is on", "expected_urls": ["https://help.zscaler.com/zia/certificate-pinning-and-ssltls-inspection"]}
+{"question": "How do I configure an SSL/TLS inspection policy?", "expected_urls": ["https://help.zscaler.com/zia/configuring-ssltls-inspection-policy"]}
+{"question": "How do I delete disconnected ZPA App Connectors?", "expected_urls": ["https://help.zscaler.com/zpa/deleting-disconnected-app-connectors"]}
+{"question": "How do I edit the provisioning key for a network connector?", "expected_urls": ["https://help.zscaler.com/zpa/editing-network-connector-provisioning-keys"]}
+{"question": "How do I use the default Zscaler Kerberos PAC file?", "expected_urls": ["https://help.zscaler.com/zia/using-default-zscaler-kerberos-pac-file"]}
+{"question": "Where do I see tunnel information in the ZDX cloud path?", "expected_urls": ["https://help.zscaler.com/zdx/understanding-tunnel-information-cloud-path"]}
+{"question": "How do I add a Cloud NSS feed for tunnel logs?", "expected_urls": ["https://help.zscaler.com/zia/adding-cloud-nss-feeds-tunnel-logs"]}
+{"question": "What columns are in the tunnel insights logs?", "expected_urls": ["https://help.zscaler.com/zia/tunnel-insights-logs-columns"]}
+{"question": "Runbook for troubleshooting ZIA security policies", "expected_urls": ["https://help.zscaler.com/troubleshooting-runbooks/zia-security-policies-troubleshooting-runbook"]}
+{"question": "How do I manage deployed connectors in ZPA?", "expected_urls": ["https://help.zscaler.com/zpa/managing-deployed-connectors"]}
+{"question": "Where are the App Connector settings configured?", "expected_urls": ["https://help.zscaler.com/zpa/configuring-app-connectors-settings"]}
+{"question": "How do network connector groups work?", "expected_urls": ["https://help.zscaler.com/zpa/about-network-connector-groups"]}
+{"question": "Explain how SSL/TLS inspection works in Zscaler", "expected_urls": ["https://help.zscaler.com/zia/understanding-ssltls"]}
