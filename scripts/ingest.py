@@ -12,6 +12,9 @@ Usage:
   python scripts/ingest.py               # index all files in data/raw/
   python scripts/ingest.py --reset       # wipe collection and re-index from scratch
   python scripts/ingest.py --skip-embed  # skip embedding, use cached embeddings
+  python scripts/ingest.py --reset --contextual
+                                         # contextual retrieval: one LLM call per chunk, cached
+                                         # in data/context_cache.jsonl (re-index with --reset)
 """
 
 import argparse
@@ -29,6 +32,7 @@ from rich.table import Table
 
 from config import cfg
 from pipeline.chunker import chunk_all_files
+from pipeline.contextualizer import contextualize_chunks, make_llm_complete
 from pipeline.embedder import embed_chunks
 from pipeline.indexer import (
     check_qdrant_reachable,
@@ -41,6 +45,7 @@ from pipeline.indexer import (
 console = Console()
 
 EMBED_CACHE = cfg.RAW_DIR.parent / "embeddings_cache.npz"
+CONTEXT_CACHE = cfg.RAW_DIR.parent / "context_cache.jsonl"
 
 
 def load_manifest() -> dict:
@@ -51,21 +56,23 @@ def load_manifest() -> dict:
 
 def reset_collection():
     from qdrant_client import QdrantClient
-    from qdrant_client.models import Distance, VectorParams
 
     client = QdrantClient(host=cfg.QDRANT_HOST, port=cfg.QDRANT_PORT, timeout=120)
     existing = [c.name for c in client.get_collections().collections]
     if cfg.COLLECTION_NAME in existing:
         client.delete_collection(cfg.COLLECTION_NAME)
         console.print(f"[yellow]WARN Deleted collection:[/] {cfg.COLLECTION_NAME}")
-    client.create_collection(
-        collection_name=cfg.COLLECTION_NAME,
-        vectors_config=VectorParams(size=cfg.EMBEDDING_DIM, distance=Distance.COSINE),
-    )
-    console.print(f"[green]OK Re-created collection:[/] {cfg.COLLECTION_NAME}")
+    # ensure_collection builds the right schema: named dense + sparse vectors when hybrid is on
+    # (a plain unnamed-vector collection would reject the hybrid upserts).
+    ensure_collection(client)
 
 
-def _save_embed_cache(chunks: list, embeddings) -> None:
+def _embed_signature(contextual: bool) -> str:
+    """Identifies what was embedded, so a cache from a different setup is never reused."""
+    return f"{cfg.EMBEDDING_MODEL}|contextual={int(contextual)}"
+
+
+def _save_embed_cache(chunks: list, embeddings, signature: str) -> None:
     """Save embeddings to disk so a failed upsert doesn't require re-embedding."""
     try:
         chunk_ids = [c["chunk_id"] for c in chunks]
@@ -75,6 +82,7 @@ def _save_embed_cache(chunks: list, embeddings) -> None:
                 dense=embeddings["dense"],
                 chunk_ids=chunk_ids,
                 mode=["hybrid"],
+                signature=[signature],
             )
             # Sparse weights can't go into npz directly — save as json sidecar
             sparse_path = EMBED_CACHE.with_suffix(".sparse.json")
@@ -88,21 +96,36 @@ def _save_embed_cache(chunks: list, embeddings) -> None:
                 encoding="utf-8",
             )
         else:
-            np.savez_compressed(EMBED_CACHE, dense=embeddings, chunk_ids=chunk_ids, mode=["dense"])
+            np.savez_compressed(
+                EMBED_CACHE,
+                dense=embeddings,
+                chunk_ids=chunk_ids,
+                mode=["dense"],
+                signature=[signature],
+            )
         console.print(f"  [dim]Embedding cache saved → {EMBED_CACHE}[/dim]")
     except Exception as e:
         console.print(f"  [yellow]WARN Could not save embedding cache: {e}[/yellow]")
 
 
-def _load_embed_cache(chunks: list):
+def _load_embed_cache(chunks: list, signature: str):
     """
-    Load cached embeddings if available and chunk IDs match.
+    Load cached embeddings if available, chunk IDs match, and they were made the same way.
     Returns (embeddings, hit) where hit=True if cache was valid.
     """
     if not EMBED_CACHE.exists():
         return None, False
     try:
         data = np.load(EMBED_CACHE, allow_pickle=False)
+        # Caches written before signatures existed were always non-contextual.
+        cached_signature = (
+            str(data["signature"][0]) if "signature" in data.files else _embed_signature(False)
+        )
+        if cached_signature != signature:
+            console.print(
+                "  [yellow]Embedding cache was made with different settings — re-embedding.[/yellow]"
+            )
+            return None, False
         cached_ids = list(data["chunk_ids"])
         current_ids = [c["chunk_id"] for c in chunks]
         if cached_ids != current_ids:
@@ -126,7 +149,24 @@ def _load_embed_cache(chunks: list):
         return None, False
 
 
-def main(reset: bool = False, skip_embed: bool = False):
+def _contextualize(chunks: list) -> None:
+    """Opt-in contextual retrieval: one LLM call per chunk (cached, resumable)."""
+    provider = cfg.CONTEXT_PROVIDER or cfg.DEFAULT_PROVIDER
+    model = cfg.CONTEXT_MODEL or cfg.DEFAULT_MODEL
+    console.print(
+        f"\n[bold]Contextual retrieval:[/] {len(chunks)} chunks via {provider}/{model} "
+        f"({cfg.CONTEXT_WORKERS} workers). Cached chunks cost nothing; Ctrl+C is safe to resume."
+    )
+    stats = contextualize_chunks(
+        chunks, make_llm_complete(provider, model), CONTEXT_CACHE, cfg.CONTEXT_WORKERS
+    )
+    console.print(
+        f"  -> {stats['generated']} generated, {stats['cached']} cached, "
+        f"{stats['failed']} failed (failed chunks are embedded without context)"
+    )
+
+
+def main(reset: bool = False, skip_embed: bool = False, contextual: bool = False):
     console.rule("[bold cyan]Zscaler RAG — Ingestion Pipeline[/]")
 
     # ── 0. Pre-flight: Qdrant must be reachable before we do anything ─────
@@ -153,12 +193,16 @@ def main(reset: bool = False, skip_embed: bool = False):
         f"  -> Avg chunk size: {sum(len(c['text']) for c in chunks) // len(chunks)} chars"
     )
 
+    if contextual:
+        _contextualize(chunks)
+    signature = _embed_signature(contextual)
+
     # ── 3. Embed ──────────────────────────────────────────────────────────
     console.print("\n[bold]Step 2/3:[/] Generating embeddings (local, no API cost)…")
 
     embeddings = None
     if skip_embed:
-        embeddings, hit = _load_embed_cache(chunks)
+        embeddings, hit = _load_embed_cache(chunks, signature)
         if hit:
             console.print("  [green]Using cached embeddings (--skip-embed)[/green]")
         else:
@@ -166,14 +210,14 @@ def main(reset: bool = False, skip_embed: bool = False):
 
     if embeddings is None:
         # Try loading cache automatically before running expensive embedding
-        embeddings, hit = _load_embed_cache(chunks)
+        embeddings, hit = _load_embed_cache(chunks, signature)
         if hit:
             console.print(
                 "  [green]Loaded embeddings from cache (skipping ~4h computation)[/green]"
             )
         else:
             embeddings = embed_chunks(chunks)
-            _save_embed_cache(chunks, embeddings)
+            _save_embed_cache(chunks, embeddings, signature)
 
     if isinstance(embeddings, dict):
         shape_str = f"dense={embeddings['dense'].shape}"
@@ -234,5 +278,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--skip-embed", action="store_true", help="Skip embedding step, use cached embeddings"
     )
+    parser.add_argument(
+        "--contextual",
+        action="store_true",
+        help="Contextual retrieval: LLM-written context per chunk (one LLM call each; cached)",
+    )
     args = parser.parse_args()
-    main(reset=args.reset, skip_embed=args.skip_embed)
+    main(reset=args.reset, skip_embed=args.skip_embed, contextual=args.contextual)

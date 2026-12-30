@@ -1,6 +1,7 @@
 .env
 data/raw/
 eval/results/
+data/context_cache.jsonl
 data/crawl_manifest.json
 qdrant_storage/
 __pycache__/

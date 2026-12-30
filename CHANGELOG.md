@@ -9,6 +9,20 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+- **Retrieval eval harness** — `make eval` scores Hit@k / Recall@k / MRR against `eval/golden.jsonl`, saves each run to `eval/results/` and diffs against an earlier one (`--compare`). Add real incident questions to the golden set.
+- **Configurable reranker** — `RERANKER_MODEL` (default unchanged); the Docker build bakes the chosen model into the image. Candidate: `tomaarsen/Qwen3-Reranker-0.6B-seq-cls`.
+- **Contextual retrieval (opt-in)** — `make ingest-contextual` has an LLM write one line of context per chunk before embedding. Cached and resumable.
+- `scripts/list_models.py` — lists the model IDs each provider's API currently serves for your keys.
+- Anthropic Claude 5 model IDs.
+
+### Changed
+- Qdrant server image `v1.14.1` → `v1.18.3` to match `qdrant-client` 1.18. The client/server version check now reads the live server version instead of a hard-coded one.
+- Embedding cache records what it was built with (model, contextual on/off) and is no longer reused across different setups.
+
+### Fixed
+- `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
+
 ## [1.0.0] — 2026-05-30
 
 ### Added

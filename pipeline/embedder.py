@@ -78,9 +78,15 @@ def embed_texts(
         return embeddings.astype(np.float32)
 
 
+def embedding_text(chunk: dict[str, Any]) -> str:
+    """Text that gets embedded: the chunk, prefixed by its contextual-retrieval context if any."""
+    context = chunk.get("metadata", {}).get("context")
+    return f"{context}\n\n{chunk['text']}" if context else chunk["text"]
+
+
 def embed_chunks(chunks: list[dict[str, Any]], batch_size: int = 32) -> Union[np.ndarray, dict]:
     """Convenience wrapper: extract texts from chunk dicts and embed them."""
-    texts = [c["text"] for c in chunks]
+    texts = [embedding_text(c) for c in chunks]
     return embed_texts(texts, batch_size=batch_size)
 
 
