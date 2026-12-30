@@ -2,7 +2,7 @@ services:
   qdrant:
     # Pin to a specific minor version for reproducible deployments.
     # To upgrade: change the tag, run `docker compose pull qdrant && docker compose up -d qdrant`.
-    image: qdrant/qdrant:v1.14.1
+    image: qdrant/qdrant:v1.18.3
     container_name: zih-qdrant
     ports:
       - "6333:6333"
