@@ -15,31 +15,16 @@ Built for security engineering teams who are tired of manually searching `help.z
 
 ## Architecture
 
-```
-Engineer types incident description
-           |
-           v
-  OpenWebUI  (:3000)          ← team-ready chat UI, conversation history
-           |
-           v  OpenAI-compatible API
-  RAG API  (:8000)            ← FastAPI, handles retrieval + generation
-      |              |
-      v              v
-  Qdrant (:6333)    LLM Providers
-  vector store      ├── Groq        (llama-3.3-70b, free tier)
-                    ├── OpenAI      (gpt-4o, gpt-4o-mini)
-                    ├── Anthropic   (claude-opus, claude-sonnet, claude-haiku)
-                    ├── OpenRouter  (aggregator — many models)
-                    └── Ollama      (local, optional, fully private)
-      ^
-      |  embed + upsert
-  Ingest Pipeline
-      ^
-      |  crawl → markdown
-  Crawl4AI (:11235) + Playwright fallback
-      ^
-      |
-  Zscaler Sitemap (help.zscaler.com)
+```mermaid
+flowchart TD
+    U([Engineer]) --> UI["OpenWebUI :3000"]
+    UI -->|OpenAI-compatible API| API["RAG API :8000 (FastAPI)"]
+    API -->|hybrid search + rerank| Q[("Qdrant :6333")]
+    API -->|prompt + retrieved docs| H["Hosted LLMs: Groq, OpenAI, Anthropic, OpenRouter"]
+    API -->|text and screenshots| O["Ollama (local)"]
+    S["Zscaler sitemap"] --> C["Crawl4AI :11235"]
+    C -->|markdown| I["Ingest: chunk + embed (bge-m3)"]
+    I -->|upsert| Q
 ```
 
 ---
@@ -54,6 +39,20 @@ Engineer types incident description
 
 ---
 
+## Screenshots
+
+**API reference** (`http://localhost:8000/docs`)
+
+<img src="docs/images/api-reference.png" width="700" alt="Swagger UI listing the health, stats, status, models and chat completions endpoints">
+
+**Privacy guard:** a screenshot sent to a hosted model is refused before any LLM call
+
+<img src="docs/images/screenshot-refused.png" width="700" alt="HTTP 400 response saying images are only accepted by local models">
+
+_Captured from the running API with the embedding model, database and LLM stubbed._
+
+---
+
 ## Features
 
 - **OpenAI-compatible API** — drop-in for any OpenAI SDK client or UI
@@ -63,7 +62,7 @@ Engineer types incident description
 - **Per-product filtering** — scope retrieval to ZIA, ZPA, ZDX or Deception
 - **Log and screenshot analysis** — paste a log, or attach a screenshot to a local vision model
 - **System health checker** — `make doctor` shows everything at a glance
-- **One-command install** — `docker compose up -d` on any machine with Docker
+- **Docker Compose stack**: `make up` starts every service; `make crawl` and `make ingest` build the knowledge base
 
 ---
 

@@ -310,6 +310,10 @@ Change by setting `API_KEY` in `.env`. Also update `OPENAI_API_KEY` in `docker-c
 
 ## 9. Endpoints
 
+Interactive docs are served at `http://localhost:8000/docs`:
+
+<img src="images/api-reference.png" width="700" alt="Swagger UI listing the API endpoints">
+
 ### GET /health
 ```json
 {"status": "ok", "qdrant_connected": true, "collection": "zscaler_docs", "chunks_indexed": 13802}
