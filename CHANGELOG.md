@@ -23,6 +23,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 - `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
+- Chunks under a heading repeated on one page shared an ID and silently overwrote each other (52 of 13,802 chunks on the current corpus). Repeats now get their own ID; other IDs are unchanged. Run `make ingest` again to recover them in an existing index.
 
 ### Security
 - New `LOGS_LOCAL_ONLY` setting (off by default) refuses pasted logs on hosted models.

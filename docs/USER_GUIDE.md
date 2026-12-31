@@ -474,7 +474,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 **Chunk** — A paragraph-sized segment of a Zscaler documentation page (~1,500 characters / ~500 tokens). Basic retrieval unit stored in Qdrant. The system holds ~13,800 chunks from 1,825 pages.
 *Where it appears:* `pipeline/chunker.py`, `config.py` (`CHUNK_SIZE`, `CHUNK_OVERLAP`)
 
-**Chunk ID** — Deterministic identifier: MD5 hash of `url|section|chunk_index`. Re-ingesting the same page always produces the same IDs, enabling safe upsert (no duplicates).
+**Chunk ID** — Deterministic identifier: MD5 hash of `url|section|chunk_index` (repeated headings also add an occurrence number). Re-ingesting the same page always produces the same IDs, enabling safe upsert (no duplicates).
 *Where it appears:* `pipeline/chunker.py`
 
 **Chunk overlap** — Characters shared between consecutive chunks (default: 150 of 1,500 = 10%). Prevents context loss at chunk boundaries.

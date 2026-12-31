@@ -5,6 +5,7 @@ Tests chunk_markdown_file() and the deterministic chunk ID guarantee.
 Creates temporary markdown files — no ML models or external services required.
 """
 
+import hashlib
 import uuid
 from pathlib import Path
 
@@ -149,6 +150,26 @@ class TestChunkMarkdownFile:
         chunks = chunk_markdown_file(sample_md_file)
         ids = [c["chunk_id"] for c in chunks]
         assert len(ids) == len(set(ids)), "Duplicate chunk IDs found"
+
+    def test_repeated_headings_get_distinct_ids(self, tmp_path):
+        """A repeated heading must not make one section overwrite another."""
+        url = "https://example.com/page"
+        section = "## Steps\n\n" + "{0} step: open the Admin Portal and check the setting. " * 3
+        other = "## Other\n\n" + "Filler text for another section. " * 4
+        f = tmp_path / "repeated.md"
+        f.write_text(
+            f"---\nurl: {url}\n---\n\n{section.format('First')}\n\n{other}\n\n"
+            f"{section.format('Second')}\n",
+            encoding="utf-8",
+        )
+
+        steps = [c for c in chunk_markdown_file(f) if c["metadata"]["section"] == "Steps"]
+
+        assert len(steps) == 2
+        assert steps[0]["chunk_id"] != steps[1]["chunk_id"]
+        # The first occurrence keeps its old ID, so existing points are not orphaned.
+        first_key = f"{url}|Steps|0".encode()
+        assert steps[0]["chunk_id"] == str(uuid.UUID(hashlib.md5(first_key).hexdigest()))
 
     def test_empty_file_returns_empty_list(self, tmp_path):
         empty_file = tmp_path / "empty.md"
