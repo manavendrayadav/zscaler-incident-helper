@@ -24,6 +24,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Fixed
 - `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
 
+### Documentation
+- Corrected docs to match the code: removed the `[product:…]` and `[log analysis]` prefixes (never implemented), fixed default API key and model prefix, noted that attached images are sent to whichever provider is selected, and warned that `make reset-db` deletes all Docker volumes.
+
 ## [1.0.0] — 2026-05-30
 
 ### Added

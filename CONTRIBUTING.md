@@ -5,7 +5,7 @@ Thank you for contributing to the Zscaler RAG Incident Helper.
 ## Quick start
 
 ```bash
-git clone <repo> && cd zscaler-incident-helper
+git clone https://github.com/manavendrayadav/zscaler-incident-helper && cd zscaler-incident-helper
 pip install -e ".[dev]"   # runtime + pytest, ruff, mypy, pre-commit
 pre-commit install
 cp .env.example .env      # Linux/macOS  — set GROQ_API_KEY
@@ -18,10 +18,10 @@ Full local setup, test guide, VS Code debug config: **[docs/DEVELOPER_GUIDE.md �
 
 ## PR workflow
 
-1. Branch from `develop`: `git checkout -b feature/my-feature`
+1. Branch from `main`: `git checkout -b feature/my-feature`
 2. Make changes + write tests
 3. `make ci` must pass (lint + typecheck + unit tests)
-4. Open PR against `develop` using the PR template
+4. Open PR against `main` using the PR template
 5. Update `CHANGELOG.md` under `[Unreleased]`
 6. Update `docs/OPERATIONS.md` if an operational procedure changed
 
@@ -38,7 +38,7 @@ Types: `feat` `fix` `docs` `test` `refactor` `chore`
 
 ## Adding a new LLM provider
 
-Full instructions: [docs/DEVELOPER_GUIDE.md — §5 API Reference and §7 ADRs](docs/DEVELOPER_GUIDE.md)
+Background: [Architecture Decision Records](docs/DEVELOPER_GUIDE.md#19-architecture-decision-records) — read ADR-005 before proposing a provider.
 
 1. Create `llm/{name}_provider.py` implementing `BaseLLMProvider`
 2. Register in `llm/factory.py` `_PROVIDERS`

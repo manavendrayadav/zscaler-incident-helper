@@ -110,7 +110,7 @@ Structured response with source citations
 | **Re-ranking** | A second AI pass that scores each (query, chunk) pair more carefully to produce a better shortlist. |
 | **LLM** | Large Language Model — the AI that writes the final answer (Groq, Ollama, etc.). |
 | **TOP_K** | How many chunks to include in the LLM's context (default: 5). More = richer context but slower. |
-| **MIN_SCORE** | Minimum relevance score for a chunk to be included (default: 0.3). Low-relevance chunks are discarded. |
+| **MIN_SCORE** | Minimum search score for a chunk to be included (default: 0.3). |
 
 Full definitions with code references: [§17 Glossary](#17-glossary)
 
@@ -122,7 +122,7 @@ Full definitions with code references: [§17 Glossary](#17-glossary)
 |--|---------|-----------|
 | Knowledge cutoff | Training data (months/years old) | As recent as your last `make update` |
 | Grounding | None — answers from training data | Every answer cites source Zscaler docs |
-| Hallucination risk | High for niche topics | Low — LLM is constrained to retrieved docs |
+| Hallucination risk | High for niche topics | Reduced — the LLM is prompted with retrieved docs, but can still be wrong |
 | Internal log privacy | Your logs go to OpenAI | Ollama mode: nothing leaves your machine |
 | Cost per query | ~$0.01–0.10 (GPT-4) | $0.00 (Groq free tier) or local Ollama |
 | ZPA/ZIA specificity | General knowledge | 1,825 Zscaler documentation pages |
@@ -183,7 +183,7 @@ Configuration changes to prevent recurrence.
 | Symptom | Likely cause | Fix |
 |---------|-------------|-----|
 | Very short or vague | Knowledge base still indexing | Check `make doctor` for chunk count (~13,800 when complete) |
-| Wrong product context | Ambiguous query | Add `[product:zpa]` prefix |
+| Wrong product context | Ambiguous query | Name the product (ZIA, ZPA or ZDX) in the question |
 | "I don't have information" | Topic not in KB | Run `make update` to pull latest docs |
 | Ignores your log details | Log mode not triggered | Paste 3+ log lines with timestamps |
 
@@ -193,7 +193,12 @@ Configuration changes to prevent recurrence.
 
 **This is the most important section if you handle sensitive data.**
 
-When you select a model, your query text is sent to that model's provider.
+When you select a model, your query text **and any attached image** are sent to that model's provider. The app does not block sensitive content, so choosing the right model is up to you.
+
+### OpenAI and Anthropic (`zih/openai-*`, `zih/anthropic-*`)
+- ✅ Use for: General questions with no internal data
+- ❌ **Never use for:** Internal logs, screenshots, identifiers
+- 📍 Data goes to: the provider's US-based servers
 
 ### Groq (`zih/groq-*`)
 - ✅ Use for: General Zscaler questions with no internal data
@@ -225,7 +230,7 @@ Is the query content sensitive?
               Select: zih/groq-llama-3-3-70b-versatile
 ```
 
-**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-vl:7b`).
+**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-vl:7b`). With the Docker stack, set `OLLAMA_BASE_URL=http://ollama:11434` in `.env`.
 
 ---
 
@@ -308,25 +313,20 @@ AUTH_FAILED → broker UNREACHABLE → TUNNEL_DOWN
 - https://help.zscaler.com/zpa/configuring-custom-certificate-authority
 ```
 
-> **Note:** Prefix your message with `[log analysis]` to force log mode if auto-detection doesn't trigger.
+> **Note:** Log mode needs at least four lines containing timestamps, or error keywords plus a Zscaler term.
 
 ---
 
 ## 11. Example 3 — Product-scoped query
 
-### Without product filter (may mix results)
+### In the chat UI
 ```
-SSL inspection causing authentication failures
-```
-
-### With product filter (better precision)
-```
-[product:zia] SSL inspection causing SAML authentication failures for Okta users
+ZIA SSL inspection causing SAML authentication failures for Okta users
 ```
 
-**What the prefix does:** Restricts Qdrant retrieval to chunks tagged `product=zia`. Prevents ZPA and ZDX content from diluting results.
+Naming the product helps search. With `AUTO_PRODUCT_ROUTING=true`, a question that names exactly one of ZIA, ZPA or ZDX is also restricted to that product's pages.
 
-**Equivalent via API:**
+### Via the API (strict filter)
 ```json
 {
   "model": "zih/groq-llama-3-3-70b-versatile",
@@ -347,7 +347,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:8000/v1",
-    api_key="zscaler-rag",
+    api_key="zih-api",
 )
 
 response = client.chat.completions.create(
@@ -386,7 +386,7 @@ curl -s -X POST http://localhost:8000/v1/chat/completions \
        "top_k":5}' | python -m json.tool
 ```
 
-For complete API documentation (all endpoints, error codes, vision format): see [DEVELOPER_GUIDE.md — §5 API Reference](DEVELOPER_GUIDE.md#5-api-reference).
+For complete API documentation (all endpoints, error codes, vision format): see [DEVELOPER_GUIDE.md — API Reference](DEVELOPER_GUIDE.md#9-endpoints).
 
 ---
 
@@ -413,7 +413,7 @@ The vision model reads text from the screenshot, the RAG system retrieves releva
 | Exact error code | `AUTH_FAILED connector error` | Hybrid search finds exact match via sparse vectors |
 | Product + component | `ZPA App Connector enrollment fails` | Product keywords improve precision |
 | Symptom description | `TUNNEL_DOWN after 5 minutes` | Semantic search finds related concepts |
-| Product-scoped | `[product:zia] SSL bypass for Zoom` | Eliminates irrelevant product chunks |
+| Product named | `ZIA SSL bypass for Zoom` | Steers search to the right product |
 | Context included | `Using GRE tunnel, traffic forwarding to ZIA` | More context = better chunk matching |
 
 ### Works less well
@@ -441,7 +441,7 @@ The vision model reads text from the screenshot, the RAG system retrieves releva
 
 **If you get a low-quality response:**
 1. `make doctor` — verify ~13,800 chunks in Qdrant
-2. Add product prefix: `[product:zpa]`
+2. Name the product in the question
 3. Include the exact error code
 4. `make update` if the issue may be recent
 5. Rephrase using Zscaler's own terminology
@@ -467,7 +467,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 **BAAI/bge-m3** — An open-source text embedding model by the Beijing Academy of AI. "bge-m3" = Multi-lingual, Multi-functionality, Multi-granularity. The default embedding model: supports dense + sparse vectors simultaneously (MTEB score: 64.3), significantly better than lighter models for exact error codes and Zscaler terminology.
 *Where it appears:* `config.py` (`EMBEDDING_MODEL`), `pipeline/embedder.py`
 
-**Bearer token** — HTTP authentication credential: `Authorization: Bearer <key>`. The "Bearer" prefix is required. Default token is `zscaler-rag`; change before team deployment.
+**Bearer token** — HTTP authentication credential: `Authorization: Bearer <key>`. The "Bearer" prefix is required. Default token is `zih-api`; change before team deployment.
 *Where it appears:* `api/main.py`, all `/v1/*` endpoints
 
 ---
@@ -486,7 +486,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 
 **Context window** — Maximum tokens an LLM can process per request. Groq's llama-3.3-70b has a 128k token window.
 
-**Cosine similarity** — Similarity measure between two vectors (0 = different, 1 = identical). Chunks above `MIN_SCORE` (default 0.3) are considered relevant.
+**Cosine similarity** — Similarity measure between two vectors; higher means closer in meaning.
 *Where it appears:* `pipeline/indexer.py` (`Distance.COSINE`)
 
 **Cross-encoder (re-ranker)** — Neural network that scores (query, document) pairs for re-ranking. Model: `cross-encoder/ms-marco-MiniLM-L-6-v2` (~90 MB). More accurate than vector similarity but slower.
@@ -534,7 +534,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 
 **Manifest file** (`data/crawl_manifest.json`) — JSON tracking crawl state per URL: last crawl timestamp, sitemap lastmod, Qdrant chunk IDs. Gitignored; regenerated by fresh crawl.
 
-**MIN_SCORE** — Minimum cosine score (0–1) for a chunk to be included (default: 0.3). Lower = broader recall; higher = stricter precision.
+**MIN_SCORE** — Minimum Qdrant search score for a chunk to be included (default: 0.3). In hybrid mode this is the fused RRF score. Lower = broader recall; higher = stricter precision.
 *Where it appears:* `config.py`, `rag/retriever.py`
 
 ---
@@ -547,7 +547,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 
 ---
 
-**Product filter** — Optional `product_filter` API parameter restricting retrieval to one product. Values: `zia`, `zpa`, `zdx`, `deception`. Also set via `[product:zpa]` prefix.
+**Product filter** — Optional `product_filter` API parameter restricting retrieval to one product. Values: `zia`, `zpa`, `zdx`, `deception`.
 *Where it appears:* `api/models.py`, `rag/retriever.py`
 
 ---
