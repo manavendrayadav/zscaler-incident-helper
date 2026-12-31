@@ -468,6 +468,7 @@ Record a baseline before changing anything, and keep a change only if the scores
 ### 4.6 Chunk IDs and deduplication
 
 Chunk IDs are deterministic: `MD5(url + "|" + section_header + "|" + chunk_index)`.
+If a page repeats a heading, the second and later chunks add `"|" + occurrence` so they don't overwrite the first.
 
 - Re-ingesting a page **overwrites** its Qdrant points — no duplicates
 - Renaming/moving a page creates new IDs; old ones become orphaned

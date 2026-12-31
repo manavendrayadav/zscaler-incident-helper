@@ -181,7 +181,7 @@ Compare against crawl_manifest.json
 Crawl4AI REST API → data/raw/*.md (frontmatter: url, title, product)
     ↓ chunk_all_files()
 ~13,800 chunks (header split → recursive char split, 1,500 chars, 150 overlap)
-    ↓ deterministic IDs: MD5(url|section|idx)
+    ↓ deterministic IDs: MD5(url|section|idx), plus |n for repeated headings
     ↓ optional (--contextual): contextualizer.py adds one LLM-written line per chunk
 bge-m3 batch encode (~4h CPU, ~30min GPU)
     ↓ dense (13802 × 1024) + sparse (list of dicts)
@@ -620,6 +620,8 @@ Key decisions that should not be unknowingly reversed.
 **Status:** Accepted — 2026-05-15
 
 **Decision:** Chunk ID = `str(uuid.UUID(hashlib.md5(f"{url}|{section}|{idx}".encode()).hexdigest()))`
+
+**Amendment (2026-12-31):** A repeated heading on one page gave two chunks the same ID, so one overwrote the other. The second and later occurrences now hash `...|{n}`; first occurrences are unchanged.
 
 **Why:** Same input always produces the same ID, making `make ingest` idempotent. Re-ingesting a page upserts (overwrites) rather than duplicates. No "delete old chunks" step needed before updating a page.
 

@@ -6,6 +6,7 @@ Stage 2: recursively split large sections to stay within embedding token limits.
 
 import hashlib
 import uuid
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -78,6 +79,7 @@ def chunk_markdown_file(file_path: Path) -> list[dict[str, Any]]:
     )
 
     chunks = []
+    seen: Counter[str] = Counter()
     for doc in header_docs:
         text = doc.page_content.strip()
         if not text:
@@ -99,7 +101,13 @@ def chunk_markdown_file(file_path: Path) -> list[dict[str, Any]]:
                 continue
             # Deterministic ID: same URL+section+position always maps to the same
             # Qdrant point, so re-ingesting a page overwrites rather than duplicates.
-            det_id = str(uuid.UUID(hashlib.md5(f"{url}|{section}|{idx}".encode()).hexdigest()))
+            # A page can repeat a heading; number the repeats so they don't overwrite each
+            # other. The first occurrence keeps the plain key, so its ID never changes.
+            key = f"{url}|{section}|{idx}"
+            seen[key] += 1
+            if seen[key] > 1:
+                key = f"{key}|{seen[key]}"
+            det_id = str(uuid.UUID(hashlib.md5(key.encode()).hexdigest()))
             chunks.append(
                 {
                     "chunk_id": det_id,
