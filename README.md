@@ -94,7 +94,7 @@ open http://localhost:3000   # or visit manually
 
 Sign up on first visit (first user becomes admin) → Settings → Connections → verify `http://rag-api:8000/v1` is listed → select a `zih/` model → start chatting.
 
-> **Privacy:** attached screenshots are accepted only by local `zih/ollama-*` models. Pasted text, including logs, goes to whichever model you select, so choose a local one for anything internal.
+> **Privacy:** attached screenshots are accepted only by local `zih/ollama-*` models. Pasted text, including logs, goes to whichever model you select, so choose a local one for anything internal, or set `LOGS_LOCAL_ONLY=true` to refuse detected logs on hosted models.
 
 **Check everything is healthy:**
 ```bash

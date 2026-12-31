@@ -246,7 +246,7 @@ Highest count wins (must be ≥1 ahead of runner-up). Tie → None (no filter).
 **Leaves machine (any hosted provider):** Query text and retrieved chunk text.
 **Never leaves (Ollama):** Everything.
 
-Images are enforced: the API returns 400 if a request with an image names a non-Ollama provider. Pasted text is not filtered, so keeping internal logs local is still a usage rule.
+Images are enforced: the API returns 400 if a request with an image names a non-Ollama provider. Pasted text is not filtered, so keeping internal logs local is a usage rule unless `LOGS_LOCAL_ONLY=true`, which refuses text that `is_log_content()` detects.
 
 ---
 

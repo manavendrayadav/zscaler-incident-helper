@@ -327,6 +327,14 @@ def chat_completions(req: ChatCompletionRequest, _=Depends(verify_api_key)):
         mode = "log_analysis"
         retrieval_query = query or "zscaler error log troubleshooting"
     elif is_log_content(query):
+        if cfg.LOGS_LOCAL_ONLY and provider_name != "ollama":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "This looks like a log, and LOGS_LOCAL_ONLY is on. "
+                    "Select a zih/ollama-* model to analyse it."
+                ),
+            )
         # Pasted text log → log analysis mode; extract concise search signals
         mode = "log_analysis"
         retrieval_query = extract_log_signals(query)

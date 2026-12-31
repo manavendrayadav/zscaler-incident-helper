@@ -193,7 +193,7 @@ Configuration changes to prevent recurrence.
 
 **This is the most important section if you handle sensitive data.**
 
-When you select a model, your query text is sent to that model's provider. Attached images are only accepted by local Ollama models, but pasted text is not filtered, so choosing the right model is up to you.
+When you select a model, your query text is sent to that model's provider. Attached images are only accepted by local Ollama models, but pasted text is not filtered, so choosing the right model is up to you. Your administrator can set `LOGS_LOCAL_ONLY=true` to refuse detected logs on hosted models.
 
 ### OpenAI and Anthropic (`zih/openai-*`, `zih/anthropic-*`)
 - ✅ Use for: General questions with no internal data

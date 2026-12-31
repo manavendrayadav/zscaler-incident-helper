@@ -36,6 +36,10 @@ class Config:
     API_KEY: str = os.getenv("API_KEY", "zih-api")
     ALLOWED_ORIGINS: list[str] = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
 
+    # Refuse pasted logs unless the selected model is local (Ollama). Off by default
+    # because the default provider is hosted. Screenshots are always local-only.
+    LOGS_LOCAL_ONLY: bool = os.getenv("LOGS_LOCAL_ONLY", "false").lower() == "true"
+
     # RAG quality
     MIN_SCORE: float = float(os.getenv("MIN_SCORE", "0.3"))
     RERANKER_MODEL: str = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
