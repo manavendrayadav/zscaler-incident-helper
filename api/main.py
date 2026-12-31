@@ -311,9 +311,19 @@ def chat_completions(req: ChatCompletionRequest, _=Depends(verify_api_key)):
 
     provider_name, model_name = _parse_model_id(req.model)
 
+    # Screenshots can contain internal data, so they never go to a hosted provider.
+    if images and provider_name != "ollama":
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Images are only accepted by local models, so screenshots never leave "
+                "your machine. Select a zih/ollama-* vision model."
+            ),
+        )
+
     # ── Mode detection ────────────────────────────────────────────────────────
     if images:
-        # Screenshot or image attached → vision log analysis (Ollama-only for privacy)
+        # Screenshot or image attached → vision log analysis
         mode = "log_analysis"
         retrieval_query = query or "zscaler error log troubleshooting"
     elif is_log_content(query):

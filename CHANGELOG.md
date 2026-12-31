@@ -24,6 +24,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Fixed
 - `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
 
+### Security
+- Requests with attached images are refused (400) unless the selected model is local (Ollama). Previously a screenshot was forwarded to whichever hosted provider was selected.
+
+### Fixed (Docker)
+- The `rag-api` container now reaches Ollama with the sample `.env` (override with `OLLAMA_DOCKER_URL`).
+- `make reset-db` removes only the Qdrant volume instead of every Docker volume.
+
 ### Documentation
 - Corrected docs to match the code: removed the `[product:…]` and `[log analysis]` prefixes (never implemented), fixed default API key and model prefix, noted that attached images are sent to whichever provider is selected, and warned that `make reset-db` deletes all Docker volumes.
 

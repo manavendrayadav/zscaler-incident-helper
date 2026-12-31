@@ -243,10 +243,10 @@ Highest count wins (must be ≥1 ahead of runner-up). Tie → None (no filter).
 ```
 
 **Always local:** Zscaler docs, embeddings, manifest, API keys.
-**Leaves machine (any hosted provider):** Query text, attached images and retrieved chunk text.
+**Leaves machine (any hosted provider):** Query text and retrieved chunk text.
 **Never leaves (Ollama):** Everything.
 
-This is a usage rule, not an enforced control: the API forwards images to whichever provider the request names.
+Images are enforced: the API returns 400 if a request with an image names a non-Ollama provider. Pasted text is not filtered, so keeping internal logs local is still a usage rule.
 
 ---
 
@@ -641,6 +641,6 @@ Current providers: Groq, OpenRouter, OpenAI, Anthropic (all US-hosted) and Ollam
 
 Suggestions are welcome as [GitHub issues](https://github.com/manavendrayadav/zscaler-incident-helper/issues). Released and unreleased changes are listed in the [CHANGELOG](../CHANGELOG.md).
 
-**Candidate work (no dates):** integration tests, API rate limiting, structured logging, Qdrant backup, metrics, token-level streaming, enforcing local-only models for images and logs.
+**Candidate work (no dates):** integration tests, API rate limiting, structured logging, Qdrant backup, metrics, token-level streaming, enforcing local-only models for pasted logs.
 
 **Not planned:** ITSM integration, real-time Zscaler API access, DeepSeek.
