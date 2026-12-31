@@ -119,7 +119,7 @@ All project commands use `make` (e.g. `make up`, `make doctor`). It works out of
 > user-generated from public URLs and is not included in this repository.
 
 ```bash
-git clone <repo-url> Zscalerhelper
+git clone https://github.com/manavendrayadav/zscaler-incident-helper
 cd zscaler-incident-helper
 cp .env.example .env
 ```
@@ -131,8 +131,8 @@ Edit `.env` and fill in the keys you will use:
 GROQ_API_KEY=gsk_...           # free tier, fast — recommended for text queries
 OPENROUTER_API_KEY=sk-or-...   # optional, wider model selection
 
-# Leave OLLAMA_BASE_URL as default if you plan to use Ollama locally
-OLLAMA_BASE_URL=http://localhost:11434
+# Required for Ollama with the Docker stack (the API runs in a container)
+OLLAMA_BASE_URL=http://ollama:11434
 ```
 
 Leave all other values at their defaults for first-time setup.
@@ -196,26 +196,15 @@ from `help.zscaler.com`. The full crawl covers ~1,825 pages and runs in batches.
 make crawl-all
 ```
 
-This runs `scripts/crawl_all.py`, which:
-1. Parses the Zscaler sitemap for all troubleshooting/configuration URLs
-2. Crawls each page via Crawl4AI (headless browser, respects rate limits)
-3. Saves Markdown files to `data/raw/`
-4. Auto-ingests in batches (chunk → embed → index into Qdrant)
+This runs two steps:
+1. `scripts/crawl_all.py --no-ingest` reads the Zscaler sitemap, fetches new or changed pages and saves Markdown to `data/raw/`
+2. `scripts/ingest.py` chunks, embeds and indexes them into Qdrant
 
-Expected runtime: 2–4 hours. Monitor progress:
+Expect several hours on CPU, mostly embedding. Keep the terminal open. Afterwards,
+`make doctor` shows the chunk count (~13,800 at the v1.0.0 release).
 
-```bash
-# Windows PowerShell
-Get-Content $env:TEMP\ingest_run.log -Tail 3
-# Linux/Mac
-tail -f /tmp/ingest.log
-```
-
-When finished: `make doctor` should show ~13,800 chunks in Qdrant.
-
-> **Safe to close Claude Code or the terminal** — the ingest runs as a detached background
-> process. If it fails mid-way, resume with `python scripts/ingest.py --skip-embed`
-> (uses cached embeddings, skips the 4-hour computation).
+> If indexing fails after embedding has finished, resume with
+> `python scripts/ingest.py --skip-embed` (reuses the cached embeddings).
 
 ### 2.5 Open OpenWebUI
 
@@ -358,7 +347,7 @@ OpenWebUI supports multiple accounts. Each user has their own conversation histo
 The underlying RAG API is shared — no per-user rate limiting by default.
 
 For team deployment:
-- Change `API_KEY` in `.env` from the default `zscaler-rag` to a strong random value
+- Change `API_KEY` in `.env` from the default `zih-api` to a strong random value
 - Set `ALLOWED_ORIGINS` to only the machine running OpenWebUI
 - Run `make validate-config` after any `.env` change
 
@@ -429,15 +418,25 @@ make crawl-gpu  # crawl + inline ingest every 100 pages (~2–4 h total with GPU
 
 ### 4.4 Wipe and re-index from scratch
 
-Do this when the embedding model changes or Qdrant becomes corrupted:
+Do this when the embedding model changes:
 
 ```bash
-make reset-db   # wipes the qdrant_storage Docker volume
-make ingest     # re-embeds all data/raw/*.md files
+python scripts/ingest.py --reset   # drops the collection and re-indexes data/raw/*.md
 ```
 
-> **Warning:** `make reset-db` removes the Qdrant volume. Raw `.md` files in `data/raw/`
-> are preserved (bind mount, not a Docker volume).
+If Qdrant itself is corrupted or will not start, remove only its volume:
+
+```bash
+docker compose down
+docker volume ls                              # find the *_qdrant_storage volume
+docker volume rm <project>_qdrant_storage
+make up
+make ingest
+```
+
+> **Warning:** `make reset-db` runs `docker compose down -v`, which deletes **all** volumes:
+> the index, OpenWebUI accounts and chat history, and any pulled Ollama models.
+> Raw `.md` files in `data/raw/` survive (bind mount).
 
 ### 4.5 Embedding model change
 
@@ -450,12 +449,24 @@ SPARSE_ENABLED=true
 # 2. Validate
 make validate-config
 
-# 3. Wipe and re-ingest
-make reset-db
-make ingest
+# 3. Rebuild the collection
+python scripts/ingest.py --reset
+docker compose build rag-api
+docker compose up -d rag-api
 ```
 
-The current model is `BAAI/bge-m3` (1024-dim, hybrid dense+sparse, MTEB 64.3).
+The current model is `BAAI/bge-m3` (1024-dim, hybrid dense+sparse).
+
+### 4.5b Retrieval options and evaluation
+
+| Option | Turn on | Notes |
+|--------|---------|-------|
+| Eval harness | `make eval` | Hit@k, Recall@k, MRR against `eval/golden.jsonl`; results in `eval/results/` |
+| Contextual retrieval | `make ingest-contextual` | One LLM call per chunk, cached in `data/context_cache.jsonl`; full re-index |
+| Product routing | `AUTO_PRODUCT_ROUTING=true` | Falls back to an unfiltered search when too little is found |
+| Reranker | `RERANKER_MODEL=...` | Rebuild `rag-api` afterwards |
+
+Record a baseline before changing anything, and keep a change only if the scores improve.
 
 ### 4.6 Chunk IDs and deduplication
 
@@ -463,18 +474,14 @@ Chunk IDs are deterministic: `MD5(url + "|" + section_header + "|" + chunk_index
 
 - Re-ingesting a page **overwrites** its Qdrant points — no duplicates
 - Renaming/moving a page creates new IDs; old ones become orphaned
-- Clean up orphans with `make reset-db && make ingest`
+- Clean up orphans with `python scripts/ingest.py --reset`
 
 ### 4.7 Product tagging
 
 Each chunk carries a `product` field (`zia`, `zpa`, `zdx`, `deception`, `unknown`).
 
-To query with a product filter in OpenWebUI:
-```
-[product:zpa] App Connector showing TUNNEL_DOWN
-```
-
-Or via the API:
+To scope a query, send `product_filter` through the API (OpenWebUI users can name the
+product in the question and enable `AUTO_PRODUCT_ROUTING` for ZIA, ZPA and ZDX):
 ```json
 {
   "model": "zih/groq-llama-3-3-70b-versatile",
@@ -493,14 +500,17 @@ Or via the API:
 
 **Internal logs and screenshots must only be sent to Ollama (local).**
 
+The application does **not** enforce this: whatever you type or attach goes to the
+provider of the model you selected. Pick an `ollama-*` model before pasting.
+
 | Data type | Safe provider | Unsafe providers |
 |-----------|--------------|-----------------|
-| General Zscaler questions | Groq, OpenRouter, Ollama | — |
-| Internal log output | **Ollama only** | Groq, OpenRouter |
-| Error screenshots | **Ollama only** | Groq, OpenRouter |
-| Employee/system identifiers | **Ollama only** | Groq, OpenRouter |
+| General Zscaler questions | Any | — |
+| Internal log output | **Ollama only** | Groq, OpenRouter, OpenAI, Anthropic |
+| Error screenshots | **Ollama only** | Groq, OpenRouter, OpenAI, Anthropic |
+| Employee/system identifiers | **Ollama only** | Groq, OpenRouter, OpenAI, Anthropic |
 
-See [§6.3 Ollama Setup](#63-ollama-localprivate-llm) to enable Ollama before handling internal data.
+See [§6.6 Ollama Setup](#66-ollama-local--private-llm) to enable Ollama before handling internal data.
 
 ### 5.1 Mode 1: General question (no internal data)
 
@@ -543,7 +553,7 @@ The system auto-detects log content and switches to log-analysis mode, which:
 2026-05-28T10:00:10Z FATAL tunnel=T-4421 state=TUNNEL_DOWN duration=320s
 ```
 
-If auto-detection doesn't trigger, prepend `[log analysis]` to force log mode.
+Auto-detection needs at least four lines containing a timestamp, or error keywords plus a Zscaler term.
 
 ### 5.3 Mode 3: Screenshot / image analysis (full privacy)
 
@@ -564,7 +574,7 @@ make ollama-vision   # pulls llava, moondream, qwen2-vl:7b
 | Situation | Tip |
 |-----------|-----|
 | Response lacks detail | Increase `top_k` in the API call (default 5, max ~20) |
-| Wrong product context | Use `[product:zpa]` prefix or `product_filter` API field |
+| Wrong product context | Name the product, or set the `product_filter` API field |
 | Error code not found | Include the full code (e.g. `AUTH_FAILED`) — hybrid search handles exact tokens |
 | Very long log | Paste only the most recent 50–100 lines |
 | Screenshot too complex | Crop to the error area before attaching |
@@ -701,19 +711,19 @@ To enable NVIDIA GPU:
 3. Restart Ollama: `docker compose --profile local-llm up -d ollama`
 4. Verify: `docker exec zih-ollama nvidia-smi`
 
-### 6.4 Changing the default provider/model
+### 6.7 Changing the default provider/model
 
 ```ini
 # .env
-DEFAULT_PROVIDER=ollama       # groq | openrouter | ollama
+DEFAULT_PROVIDER=ollama       # groq | openrouter | openai | anthropic | ollama
 DEFAULT_MODEL=llama3.2
 ```
 
 ```bash
-docker compose restart rag-api   # apply changes
+docker compose up -d rag-api   # recreates the container so .env is re-read
 ```
 
-### 6.5 Adding a new provider
+### 6.8 Adding a new provider
 
 1. Create `llm/{name}_provider.py` implementing `BaseLLMProvider` from `llm/base.py`
 2. Register in `llm/factory.py` `_PROVIDERS` dict
@@ -804,14 +814,14 @@ If 0: run `make ingest`. If > 0 but still generic, lower `MIN_SCORE` in `.env` (
 ```ini
 MIN_SCORE=0.1
 ```
-Then `docker compose restart rag-api`.
+Then `docker compose up -d rag-api`.
 
 ---
 
 **Log paste not triggering log-analysis mode**
 
-Auto-detection requires ≥3 newlines AND (a timestamp OR 2+ error keywords).
-Force log mode by prepending `[log analysis]` to your message.
+Auto-detection requires ≥3 newlines AND either a timestamp, or 2+ error keywords with a
+Zscaler term. Include the timestamps when pasting.
 
 ---
 
@@ -820,7 +830,7 @@ Force log mode by prepending `[log analysis]` to your message.
 Only these models support vision:
 `ollama-llama3-2-vision`, `ollama-llava`, `ollama-moondream`, `ollama-qwen2-vl:7b`
 
-Groq and OpenRouter models do not accept image attachments.
+An image attached while a cloud model is selected is still sent to that provider.
 
 ### 7.3 Ingest issues
 
@@ -892,7 +902,7 @@ Get-Process chromium -ErrorAction SilentlyContinue | Stop-Process -Force
 FAIL  BAAI/bge-m3: model outputs dim=1024 but EMBEDDING_DIM=384
 ```
 
-Fix `.env`: `EMBEDDING_DIM=1024`, then `make validate-config`, then `make reset-db && make ingest`.
+Fix `.env`: `EMBEDDING_DIM=1024`, then `make validate-config`, then `python scripts/ingest.py --reset`.
 
 ---
 
@@ -906,7 +916,7 @@ Fix `.env`:
 ```ini
 ALLOWED_ORIGINS=http://localhost:3000
 ```
-Then `docker compose restart rag-api`.
+Then `docker compose up -d rag-api`.
 
 ---
 
@@ -920,9 +930,11 @@ Run `make validate-config` after any change.
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `GROQ_API_KEY` | — | console.groq.com; free tier; US servers — never for internal data |
+| `OPENAI_API_KEY` | — | platform.openai.com; US servers — never for internal data |
+| `ANTHROPIC_API_KEY` | — | console.anthropic.com; US servers — never for internal data |
 | `OPENROUTER_API_KEY` | — | openrouter.ai; pay-per-use; US servers — never for internal data |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Change to `http://ollama:11434` inside Docker |
-| `DEFAULT_PROVIDER` | `groq` | `groq` \| `openrouter` \| `ollama` |
+| `DEFAULT_PROVIDER` | `groq` | `groq` \| `openrouter` \| `openai` \| `anthropic` \| `ollama` |
 | `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Must match a model the default provider supports |
 
 ### Qdrant Connection
@@ -948,7 +960,10 @@ Run `make validate-config` after any change.
 | `TOP_K` | `5` | Chunks retrieved per query (1–20). Higher = richer context, slower |
 | `CHUNK_SIZE` | `1500` | Max chars per chunk (~500 tokens). Change requires re-ingest |
 | `CHUNK_OVERLAP` | `150` | Overlap between chunks (10% of CHUNK_SIZE). Change requires re-ingest |
-| `MIN_SCORE` | `0.3` | Min cross-encoder score to include a chunk. Lower = broader recall |
+| `MIN_SCORE` | `0.3` | Drops chunks whose Qdrant search score (fused RRF score in hybrid mode, not the cross-encoder score) is below this |
+| `RERANKER_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Rebuild `rag-api` after changing |
+| `AUTO_PRODUCT_ROUTING` | `false` | Scope retrieval when a question names one of ZIA, ZPA, ZDX |
+| `CONTEXT_PROVIDER` / `CONTEXT_MODEL` / `CONTEXT_WORKERS` | default LLM / default model / `4` | Used by `make ingest-contextual` |
 
 ### API Security
 

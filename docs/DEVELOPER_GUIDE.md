@@ -55,7 +55,7 @@ RAG API (FastAPI)
     │                       Cross-encoder re-ranking
     │                       MIN_SCORE filter
     │
-    └── generate()       ── LLM (Groq / Ollama / OpenRouter)
+    └── generate()       ── LLM (Groq / OpenAI / Anthropic / OpenRouter / Ollama)
                             RAG prompt = query + top-5 chunks
                             → structured Markdown response
 ```
@@ -142,7 +142,9 @@ scores = cross_encoder.predict(
 )
 ```
 
-Candidates sorted by score; those below `MIN_SCORE=0.3` discarded.
+Candidates are sorted by cross-encoder score. `MIN_SCORE` (0.3) is then applied to each chunk's original Qdrant score (the RRF score in hybrid mode).
+
+The model is set by `RERANKER_MODEL`. With `AUTO_PRODUCT_ROUTING=true` and no explicit `product_filter`, `rag/query_router.py` scopes the search when the question names exactly one of ZIA, ZPA or ZDX, falling back to an unfiltered search if fewer than two chunks are found.
 
 File: `rag/retriever.py` — `_get_reranker()`
 
@@ -180,6 +182,7 @@ Crawl4AI REST API → data/raw/*.md (frontmatter: url, title, product)
     ↓ chunk_all_files()
 ~13,800 chunks (header split → recursive char split, 1,500 chars, 150 overlap)
     ↓ deterministic IDs: MD5(url|section|idx)
+    ↓ optional (--contextual): contextualizer.py adds one LLM-written line per chunk
 bge-m3 batch encode (~4h CPU, ~30min GPU)
     ↓ dense (13802 × 1024) + sparse (list of dicts)
 Qdrant upsert (batch_size=32, timeout=120s)
@@ -232,15 +235,18 @@ Highest count wins (must be ≥1 ahead of runner-up). Tie → None (no filter).
 │                           ├─→ Ollama ✓ (stays local)│
 │                           ├─→ Groq   ✗ (query text  │
 │                           │   → US servers)         │
-│                           └─→ OpenRouter ✗ (same)   │
+│                           └─→ OpenRouter, OpenAI,   │
+│                               Anthropic ✗ (same)    │
 │                                                     │
 │   data/raw/ ✓  qdrant_storage/ ✓  .env ✓           │
 └─────────────────────────────────────────────────────┘
 ```
 
 **Always local:** Zscaler docs, embeddings, manifest, API keys.
-**Leaves machine (Groq/OpenRouter):** Query text + retrieved chunk text.
+**Leaves machine (any hosted provider):** Query text, attached images and retrieved chunk text.
 **Never leaves (Ollama):** Everything.
+
+This is a usage rule, not an enforced control: the API forwards images to whichever provider the request names.
 
 ---
 
@@ -254,15 +260,20 @@ Zscalerhelper/
 ├── rag/
 │   ├── retriever.py     # Qdrant hybrid search + cross-encoder reranking
 │   ├── generator.py     # RAG prompt building + LLM provider call
-│   └── log_parser.py    # is_log_content(), extract_log_signals(), detect_product()
+│   ├── log_parser.py    # is_log_content(), extract_log_signals(), detect_product_from_logs()
+│   ├── query_router.py  # detect_product() for opt-in auto routing
+│   └── eval_metrics.py  # Hit@k, Recall@k, MRR
 ├── pipeline/
 │   ├── chunker.py       # Markdown → header split → recursive split → chunk dicts
+│   ├── contextualizer.py # Opt-in contextual retrieval (cached LLM context per chunk)
 │   ├── embedder.py      # bge-m3 or sentence-transformers encode
 │   └── indexer.py       # Qdrant collection management + upsert
 ├── llm/
 │   ├── base.py          # Abstract BaseLLMProvider, Message, LLMResponse
 │   ├── factory.py       # get_provider(name) → BaseLLMProvider instance
 │   ├── groq_provider.py
+│   ├── openai_provider.py
+│   ├── anthropic_provider.py
 │   ├── openrouter_provider.py
 │   └── ollama_provider.py
 ├── crawler/
@@ -272,12 +283,14 @@ Zscalerhelper/
 │   ├── crawl_all.py     # Full sitemap crawl (single asyncio event loop)
 │   ├── ingest.py        # chunk → embed → upsert + embedding cache support
 │   ├── doctor.py        # Rich terminal health checker
+│   ├── eval_retrieval.py # Retrieval evaluation against eval/golden.jsonl
+│   ├── list_models.py   # Live model IDs per provider
 │   └── validate_config.py  # Pre-flight config validator
 ├── config.py            # Config class: reads .env via python-dotenv
 ├── version.py           # __version__ = "1.0.0"
 ├── docker-compose.yml   # 5-service stack
 ├── Dockerfile           # python:3.12-slim + bge-m3 + cross-encoder baked in
-└── Makefile             # 25 targets organised by category
+└── Makefile             # Targets for setup, ingest, eval, checks
 ```
 
 ---
@@ -335,10 +348,11 @@ Returns all available model IDs in OpenAI format.
 | `max_tokens` | `2048` | Max response length |
 | `top_k` | `5` | Number of doc chunks retrieved (1–20) |
 | `product_filter` | `null` | `"zia"` \| `"zpa"` \| `"zdx"` \| `"deception"` |
+| `stream` | `false` | Server-sent events; the answer is generated first, then streamed |
 
 **Response:** OpenAI `ChatCompletionResponse` format. `choices[0].message.content` contains Markdown with `## References` at the end.
 
-**Mode detection:** image → `log_analysis`; timestamps + error keywords → `log_analysis`; else → `doc_search`. Force with `[log analysis]` prefix.
+**Mode detection:** image → `log_analysis`; multi-line log text → `log_analysis`; else → `doc_search`.
 
 ---
 
@@ -356,7 +370,7 @@ Returns all available model IDs in OpenAI format.
 
 ## 11. Model naming
 
-Pattern: `zscaler-rag/{provider}-{model-slug}` (`.`, `/`, `_` → `-`)
+Pattern: `zih/{provider}-{model-slug}` (`.`, `/`, `_` → `-`). The older `zscaler-rag/` prefix is still accepted.
 
 | Model ID | Provider | Notes |
 |----------|----------|-------|
@@ -364,6 +378,8 @@ Pattern: `zscaler-rag/{provider}-{model-slug}` (`.`, `/`, `_` → `-`)
 | `zih/groq-llama-3-1-8b-instant` | Groq | Fastest |
 | `zih/groq-mixtral-8x7b-32768` | Groq | Long context (32k) |
 | `zih/openrouter-*` | OpenRouter | Requires key |
+| `zih/openai-*` | OpenAI | Requires key |
+| `zih/anthropic-*` | Anthropic | Requires key |
 | `zih/ollama-llama3-2` | Ollama | Local text |
 | `zih/ollama-llama3-2-vision` | Ollama | Local vision |
 | `zih/ollama-llava` | Ollama | Local vision |
@@ -382,7 +398,7 @@ import base64
 from pathlib import Path
 from openai import OpenAI
 
-client = OpenAI(base_url="http://localhost:8000/v1", api_key="zscaler-rag")
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="zih-api")
 b64 = base64.b64encode(Path("screenshot.png").read_bytes()).decode()
 
 response = client.chat.completions.create(
@@ -435,7 +451,7 @@ make validate-config             # verify connections
 ```bash
 make test-fast        # unit tests only (~10s, no Docker)
 make test             # full suite
-make test-integration # requires running stack
+make test-integration # placeholder: no integration tests yet
 pytest tests/unit/ --cov=. --cov-report=html   # with coverage
 ```
 
@@ -462,8 +478,12 @@ tests/
     ├── test_api_auth.py    # Auth bypass fix; 401 on empty header
     ├── test_chunker.py     # Frontmatter, deterministic chunk IDs
     ├── test_config.py      # Env var loading, type coercion
-    ├── test_factory.py     # Provider routing; deepseek must not exist
-    └── test_log_parser.py  # is_log_content, extract_signals, detect_product
+    ├── test_contextualizer.py # Context cache, retries
+    ├── test_eval_metrics.py   # Hit@k, Recall@k, MRR
+    ├── test_factory.py        # Provider routing; deepseek must not exist
+    ├── test_indexer.py        # Qdrant version-skew warning
+    ├── test_log_parser.py     # is_log_content, extract_signals, detect_product
+    └── test_query_router.py   # Product detection for auto routing
 ```
 
 **Mocking strategy** — unit tests never load heavy models:
@@ -557,7 +577,7 @@ Key decisions that should not be unknowingly reversed.
 
 **Trade-offs:** 4-hour initial ingest on CPU (vs. 30 min for MiniLM). Mitigated by: embedding cache (`--skip-embed`), one-time cost, GPU cuts to ~30 min.
 
-**To swap:** Change `EMBEDDING_MODEL` and `EMBEDDING_DIM` in `.env`, then `make reset-db && make ingest`.
+**To swap:** Change `EMBEDDING_MODEL` and `EMBEDDING_DIM` in `.env`, then `python scripts/ingest.py --reset`.
 
 | Alternative | MTEB | Hybrid? | Rejected because |
 |-------------|------|---------|-----------------|
@@ -599,7 +619,7 @@ Key decisions that should not be unknowingly reversed.
 
 **Why:** Same input always produces the same ID, making `make ingest` idempotent. Re-ingesting a page upserts (overwrites) rather than duplicates. No "delete old chunks" step needed before updating a page.
 
-**Trade-offs:** Orphaned chunks if a page is renamed or deleted (cleaned up by `make reset-db && make ingest`).
+**Trade-offs:** Orphaned chunks if a page is renamed or deleted (cleaned up by `python scripts/ingest.py --reset`).
 
 ---
 
@@ -613,19 +633,14 @@ Key decisions that should not be unknowingly reversed.
 
 **Do not re-add DeepSeek** or any provider whose API routes through jurisdictions with similar data access laws.
 
-Remaining providers: Groq (US, SOC 2), OpenRouter (US), Ollama (local-only).
+Current providers: Groq, OpenRouter, OpenAI, Anthropic (all US-hosted) and Ollama (local-only). OpenRouter can route some models to other providers, so check before selecting one.
 
 ---
 
 ## 20. Roadmap
 
-Community input welcome — open a [GitHub Discussion](https://github.com/manavendrayadav/zscaler-incident-helper/discussions).
+Suggestions are welcome as [GitHub issues](https://github.com/manavendrayadav/zscaler-incident-helper/issues). Released and unreleased changes are listed in the [CHANGELOG](../CHANGELOG.md).
 
-| Version | Target | Key features |
-|---------|--------|-------------|
-| **v1.0.0** | ✅ Released | bge-m3 hybrid, cross-encoder, log analysis, vision, Groq+OpenRouter+Ollama, 69 unit tests, CI/CD |
-| **v1.1.0** | Q3 2026 | Integration tests, API rate limiting, structured logging, Qdrant backup, Prometheus metrics |
-| **v1.2.0** | Q4 2026 | chonkie SDPM chunking (blocked on Python 3.14 compat), contextual compression, streaming responses |
-| **v2.0.0** | 2027 | Multi-tenant collections, custom URL config, admin REST API, horizontal scaling |
+**Candidate work (no dates):** integration tests, API rate limiting, structured logging, Qdrant backup, metrics, token-level streaming, enforcing local-only models for images and logs.
 
-**Not planned:** ITSM integration, real-time Zscaler API access, GPT-4/Claude/Gemini providers, DeepSeek.
+**Not planned:** ITSM integration, real-time Zscaler API access, DeepSeek.

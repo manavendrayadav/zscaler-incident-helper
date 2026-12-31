@@ -32,11 +32,13 @@ This tool is designed to process **internal Zscaler incident logs and screenshot
 ### Data that leaves your machine
 - Queries sent to **Groq** are processed on Groq's US-based servers
 - Queries sent to **OpenRouter** are processed on OpenRouter's US-based servers
-- **Never send internal logs, employee data, or sensitive incident details to Groq or OpenRouter**
+- Queries sent to **OpenAI** or **Anthropic** are processed on those providers' servers
+- Attached screenshots go to the selected provider too; the application does not block this
+- **Never send internal logs, employee data, or sensitive incident details to any hosted provider**
 
 ### Recommended deployment
 - Use **Ollama** for any query containing internal Zscaler logs, screenshots, or employee/system identifiers
-- Reserve Groq/OpenRouter for general Zscaler documentation questions with no sensitive data
+- Reserve hosted providers for general Zscaler documentation questions with no sensitive data
 
 ### API authentication
 - The RAG API uses Bearer token authentication on all `/v1/*` endpoints

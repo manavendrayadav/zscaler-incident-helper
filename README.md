@@ -1,5 +1,6 @@
 # Zscaler RAG Incident Helper
 
+[![CI](https://github.com/manavendrayadav/zscaler-incident-helper/actions/workflows/ci.yml/badge.svg)](https://github.com/manavendrayadav/zscaler-incident-helper/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
@@ -38,8 +39,18 @@ Engineer types incident description
   Crawl4AI (:11235) + Playwright fallback
       ^
       |
-  Zscaler Sitemap (4,103 help pages)
+  Zscaler Sitemap (help.zscaler.com)
 ```
+
+---
+
+## Engineering highlights
+
+- **Hybrid retrieval**: dense + sparse `bge-m3` vectors fused with Reciprocal Rank Fusion in Qdrant, then cross-encoder re-ranking
+- **Measurable quality**: an eval harness reports Hit@k, Recall@k and MRR against a golden set (`make eval`)
+- **Opt-in retrieval upgrades**: contextual retrieval, automatic product routing, swappable reranker
+- **Idempotent ingestion**: deterministic chunk IDs, incremental crawling, resumable embedding cache
+- **CI**: ruff lint and format checks, unit tests, version-drift audit, CodeQL, Dependabot
 
 ---
 
@@ -49,7 +60,8 @@ Engineer types incident description
 - **5 LLM providers** — Groq, OpenAI, Anthropic, OpenRouter, Ollama (swap at query time)
 - **Local embeddings** — `BAAI/bge-m3` by default, with dense and sparse retrieval when enabled; no embedding API calls
 - **Incremental crawling** — manifest-based; only re-crawls new/changed pages
-- **Per-product filtering** — scope retrieval to ZIA, ZPA, or ZDX
+- **Per-product filtering** — scope retrieval to ZIA, ZPA, ZDX or Deception
+- **Log and screenshot analysis** — paste a log, or attach a screenshot to a local vision model
 - **System health checker** — `make doctor` shows everything at a glance
 - **One-command install** — `docker compose up -d` on any machine with Docker
 
@@ -64,6 +76,7 @@ cd zscaler-incident-helper
 
 # 2. Configure — add at minimum GROQ_API_KEY (free at console.groq.com)
 cp .env.example .env
+# Also set: OLLAMA_BASE_URL=http://ollama:11434  (only if you use Ollama)
 
 # 3. Install host Python deps (needed for make crawl / make ingest / make doctor)
 make setup
@@ -81,7 +94,9 @@ make ingest
 open http://localhost:3000   # or visit manually
 ```
 
-Sign up on first visit (first user becomes admin) → Settings → Connections → verify `http://rag-api:8000/v1` is listed → select a `zscaler-rag/` model → start chatting.
+Sign up on first visit (first user becomes admin) → Settings → Connections → verify `http://rag-api:8000/v1` is listed → select a `zih/` model → start chatting.
+
+> **Privacy:** an attached screenshot or pasted log is sent to whichever model you select. Choose a `zih/ollama-*` model for anything internal. The app does not enforce this.
 
 **Check everything is healthy:**
 ```bash
@@ -102,17 +117,23 @@ Copy `.env.example` to `.env` and fill in your values.
 | `OPENAI_API_KEY` | _(optional)_ | [platform.openai.com](https://platform.openai.com) |
 | `ANTHROPIC_API_KEY` | _(optional)_ | [console.anthropic.com](https://console.anthropic.com) |
 | `OPENROUTER_API_KEY` | _(optional)_ | [openrouter.ai](https://openrouter.ai) |
-| `OLLAMA_BASE_URL` | `http://ollama:11434` | Local Ollama endpoint |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint. Set `http://ollama:11434` when using the Docker stack |
 | `DEFAULT_PROVIDER` | `groq` | LLM provider used when none specified |
 | `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Model used when none specified |
-| `QDRANT_HOST` | `qdrant` | Qdrant hostname (Docker service name) |
+| `QDRANT_HOST` | `localhost` | Qdrant hostname (docker-compose sets `qdrant` for the API) |
 | `QDRANT_PORT` | `6333` | Qdrant port |
 | `COLLECTION_NAME` | `zscaler_docs` | Qdrant collection name |
 | `EMBEDDING_MODEL` | `BAAI/bge-m3` | Embedding model (hybrid dense+sparse) |
 | `CHUNK_SIZE` | `1500` | Max characters per chunk |
 | `TOP_K` | `5` | Chunks retrieved per query |
 | `API_KEY` | `zih-api` | Bearer token for the RAG API |
-| `CRAWL4AI_BASE_URL` | `http://crawl4ai:11235` | Crawl4AI Docker service URL |
+| `CRAWL4AI_BASE_URL` | `http://localhost:11235` | Crawl4AI service URL |
+| `MIN_SCORE` | `0.3` | Drops chunks whose Qdrant search score is below this |
+| `RERANKER_MODEL` | `cross-encoder/ms-marco-MiniLM-L-6-v2` | Cross-encoder; rebuild `rag-api` after changing |
+| `AUTO_PRODUCT_ROUTING` | `false` | Scope retrieval when a question names one product |
+| `CONTEXT_PROVIDER` / `CONTEXT_MODEL` | _(default LLM)_ | Model used by `make ingest-contextual` |
+
+See [`.env.example`](.env.example) for the full list.
 
 ---
 
@@ -123,8 +144,10 @@ Copy `.env.example` to `.env` and fill in your values.
 | **Groq** | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `mixtral-8x7b`, `gemma2-9b` | Free tier, fast |
 | **OpenAI** | `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `gpt-3.5-turbo` | Pay-per-use |
 | **Anthropic** | `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` (older 4.x IDs still listed) | Pay-per-use |
-| **OpenRouter** | `anthropic/claude-sonnet-4-5`, `openai/gpt-4o-mini`, `meta-llama/...`, and more | Pay-per-use aggregator |
-| **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `qwen2.5` | **Fully local/private** |
+| **OpenRouter** | `anthropic/claude-sonnet-4-5`, `openai/gpt-4o-mini`, `meta-llama/llama-3.3-70b-instruct`, `google/gemini-flash-1.5`, `mistralai/mistral-nemo` | Pay-per-use aggregator |
+| **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `gemma2`, `qwen2.5`; vision: `llama3.2-vision`, `llava`, `moondream`, `qwen2-vl:7b` | **Fully local/private** |
+
+Hosted model IDs change over time; `python scripts/list_models.py` shows what your keys can use.
 
 Model selector format in OpenWebUI: `zih/{provider}-{model-slug}`
 
@@ -155,7 +178,7 @@ curl -s -X POST http://localhost:8000/v1/chat/completions \
 
 **Optional RAG parameters** (extra fields on the request body):
 - `top_k` (int, default 5) — number of chunks to retrieve
-- `product_filter` (string) — `"zia"`, `"zpa"`, or `"zdx"` to scope results
+- `product_filter` (string) — `"zia"`, `"zpa"`, `"zdx"` or `"deception"` to scope results
 
 ---
 
@@ -205,20 +228,26 @@ Exit codes: `0` = all OK, `1` = warnings only, `2` = failures.
 
 ## Scaling to More Pages
 
-The initial setup crawls ~10–20 representative troubleshooting pages. To expand:
+`make crawl` fetches every page in the Zscaler sitemap that is new or changed since the last run. To limit it to one product, run `python scripts/crawl_all.py --product zpa --no-ingest`.
 
 ```bash
 # Incremental: only crawl new/changed pages from the live sitemap
 make update
 make ingest
 
-# Full reset: wipe and re-index everything
-make reset-db
-make crawl
-make ingest
+# Rebuild the search index from the pages already crawled
+python scripts/ingest.py --reset
 ```
 
-The Zscaler sitemap contains **4,103 pages** across ZIA, ZPA, ZDX, and ZCC. The crawler filters for `troubleshoot`, `error`, `configure`, and `runbook` keywords by default. Edit `crawler/sitemap_parser.py` to change the filter.
+## Measuring retrieval quality
+
+```bash
+python scripts/eval_retrieval.py --label baseline
+# change one setting, then compare
+python scripts/eval_retrieval.py --label rerank --compare eval/results/<baseline-file>.json
+```
+
+The golden set in [`eval/golden.jsonl`](eval/golden.jsonl) is a small seed set; add real incident questions before trusting the numbers.
 
 ---
 
@@ -238,7 +267,10 @@ The Zscaler sitemap contains **4,103 pages** across ZIA, ZPA, ZDX, and ZCC. The 
 | `make update` | Incremental crawl of new/changed pages only (no embedding) |
 | `make doctor` | System health check |
 | `make down` | Stop all services |
-| `make reset-db` | Wipe Qdrant volume (fresh start) |
+| `make reset-db` | **Destructive:** removes all Docker volumes, including OpenWebUI accounts and chat history |
+| `make ingest-contextual` | Re-index with LLM-written context per chunk (one LLM call per chunk) |
+| `make eval` | Score retrieval against the golden set |
+| `make validate-config` | Pre-flight check of keys, Qdrant and embedding size |
 | `make logs` | Tail rag-api container logs |
 | `make shell` | Shell into rag-api container |
 
@@ -260,7 +292,7 @@ Each team member needs:
   > Can't install `make`? Use `python scripts/doctor.py` instead of `make doctor`, `docker compose up -d` instead of `make up`, etc. Full equivalents in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ```bash
-git clone <repo>
+git clone https://github.com/manavendrayadav/zscaler-incident-helper
 cd zscaler-incident-helper
 cp .env.example .env        # add GROQ_API_KEY
 make setup                  # install host Python deps + Playwright browser
@@ -289,6 +321,8 @@ See [docs/OPERATIONS.md §9](docs/OPERATIONS.md#9-hardware-requirements) for det
 ---
 
 ## What success looks like
+
+_Illustrative and shortened; real answers depend on the indexed pages and the model._
 
 **Query:** "ZPA App Connector shows AUTH_FAILED after certificate renewal"
 
@@ -371,7 +405,7 @@ For vulnerability reports and data privacy guidance, see [SECURITY.md](SECURITY.
 
 ## Support
 
-Run `make doctor` first — it resolves 80% of issues. Then check [docs/OPERATIONS.md §7 Troubleshooting](docs/OPERATIONS.md). For bugs, open a [GitHub Issue](https://github.com/manavendrayadav/zscaler-incident-helper/issues) with the output of `make doctor`.
+Run `make doctor` first. Then check [docs/OPERATIONS.md §7 Troubleshooting](docs/OPERATIONS.md). For bugs, open a [GitHub Issue](https://github.com/manavendrayadav/zscaler-incident-helper/issues) with the output of `make doctor`.
 
 ---
 
