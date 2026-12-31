@@ -4,6 +4,11 @@ from config import cfg
 from llm.base import BaseLLMProvider, LLMResponse, Message
 
 MODELS = [
+    "claude-fable-5-2",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
+    "claude-haiku-5-5",
+    # Older IDs kept so existing OpenWebUI model selections keep resolving.
     "claude-opus-4-5",
     "claude-sonnet-4-5",
     "claude-haiku-3-5",
@@ -19,7 +24,7 @@ class AnthropicProvider(BaseLLMProvider):
     def complete(
         self,
         messages: list[Message],
-        model: str = "claude-haiku-3-5",
+        model: str = "claude-haiku-5-5",
         temperature: float = 0.3,
         max_tokens: int = 2048,
     ) -> LLMResponse:

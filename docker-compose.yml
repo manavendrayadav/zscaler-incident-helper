@@ -2,7 +2,7 @@ services:
   qdrant:
     # Pin to a specific minor version for reproducible deployments.
     # To upgrade: change the tag, run `docker compose pull qdrant && docker compose up -d qdrant`.
-    image: qdrant/qdrant:v1.14.1
+    image: qdrant/qdrant:v1.18.3
     container_name: zih-qdrant
     ports:
       - "6333:6333"
@@ -37,6 +37,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        RERANKER_MODEL: ${RERANKER_MODEL:-cross-encoder/ms-marco-MiniLM-L-6-v2}
     container_name: zih-api
     ports:
       - "8000:8000"

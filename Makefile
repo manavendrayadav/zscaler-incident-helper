@@ -1,4 +1,4 @@
-.PHONY: setup uninstall clean crawl crawl-all crawl-gpu update ingest up up-infra down logs logs-crawl4ai shell reset-db doctor ollama-setup ollama-vision validate-config lint format typecheck test test-fast test-integration ci pre-commit preflight help
+.PHONY: eval ingest-contextual setup uninstall clean crawl crawl-all crawl-gpu update ingest up up-infra down logs logs-crawl4ai shell reset-db doctor ollama-setup ollama-vision validate-config lint format typecheck test test-fast test-integration ci pre-commit preflight help
 
 help:
 	@echo ""
@@ -106,6 +106,10 @@ update:
 ingest:
 	python scripts/ingest.py
 
+# Contextual retrieval: one LLM call per chunk (cached). Full re-index; run `make eval` after.
+ingest-contextual:
+	python scripts/ingest.py --reset --contextual
+
 down:
 	docker compose down
 
@@ -125,6 +129,9 @@ reset-db:
 
 doctor:
 	python scripts/doctor.py
+
+eval:
+	python scripts/eval_retrieval.py
 
 ollama-setup:
 	docker compose --profile local-llm up -d ollama

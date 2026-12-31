@@ -38,21 +38,32 @@ def check_qdrant_reachable() -> None:
         )
         raise SystemExit(1)
 
-    # Version compatibility warning — qdrant-client minor version must be ≤ server minor
+    # Version compatibility warning — compare the live server version with the client
     try:
         from importlib.metadata import version as pkg_version
 
-        from packaging.version import Version
-
-        installed = Version(pkg_version("qdrant-client"))
-        if installed.major != 1 or installed.minor > 14:
-            console.print(
-                f"[bold yellow]WARN: qdrant-client {installed} is incompatible with "
-                f"server v1.14.1 (minor diff > 1).[/bold yellow]\n"
-                "Run:  [bold]pip install 'qdrant-client>=1.14.0,<1.15.0'[/bold]  then retry."
-            )
+        base = f"http://{cfg.QDRANT_HOST}:{cfg.QDRANT_PORT}/"
+        server_version = httpx.get(base, timeout=5).json()["version"]
+        warning = version_skew_warning(pkg_version("qdrant-client"), server_version)
+        if warning:
+            console.print(f"[bold yellow]{warning}[/bold yellow]")
     except Exception:
-        pass  # skip silently if packaging metadata not available
+        pass  # skip silently if the server or package metadata is unavailable
+
+
+def version_skew_warning(client_version: str, server_version: str) -> str | None:
+    """Return a warning if qdrant-client and server differ by more than one minor version."""
+    from packaging.version import Version
+
+    client, server = Version(client_version), Version(server_version)
+    if client.major == server.major and abs(client.minor - server.minor) <= 1:
+        return None
+    return (
+        f"WARN: qdrant-client {client} is incompatible with server v{server} "
+        "(minor diff > 1).\n"
+        f"Fix: match them — set the qdrant image in docker-compose.yml to v{client.major}."
+        f"{client.minor}.x, or install qdrant-client {server.major}.{server.minor}.*."
+    )
 
 
 def ensure_collection(client=None) -> None:

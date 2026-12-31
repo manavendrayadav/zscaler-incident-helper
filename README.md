@@ -122,7 +122,7 @@ Copy `.env.example` to `.env` and fill in your values.
 |---|---|---|
 | **Groq** | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `mixtral-8x7b`, `gemma2-9b` | Free tier, fast |
 | **OpenAI** | `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `gpt-3.5-turbo` | Pay-per-use |
-| **Anthropic** | `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-3-5` | Pay-per-use |
+| **Anthropic** | `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` (older 4.x IDs still listed) | Pay-per-use |
 | **OpenRouter** | `anthropic/claude-sonnet-4-5`, `openai/gpt-4o-mini`, `meta-llama/...`, and more | Pay-per-use aggregator |
 | **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `qwen2.5` | **Fully local/private** |
 
@@ -329,7 +329,7 @@ CONNECTOR_DOWN → CONNECTOR_UP
 | `docker compose build rag-api` fails with "Read timed out" on patchright | Corporate network timeout on 47 MB package | `git pull` then retry — now uses `requirements-api.txt` (no patchright) |
 | Upsert 408 after long embedding run | qdrant-client version mismatch | `git pull && make setup` then `python scripts/ingest.py --skip-embed` |
 | `make ingest` fails with "408" immediately at startup (before embedding) | Docker stack not running | `make up`, wait 60s, then retry |
-| `make crawl` or `make ingest` fails with "408 Request Timeout" on upsert | qdrant-client version too new for the pinned server | `pip install "qdrant-client>=1.14.0,<1.15.0"` then retry |
+| `make crawl` or `make ingest` fails with "408 Request Timeout" on upsert | qdrant-client and the Qdrant server differ by more than one minor version | Match them: keep the `qdrant/qdrant` tag in `docker-compose.yml` on the same minor as `qdrant-client` in `requirements.txt` (both 1.18.x), then `docker compose pull qdrant && make up` |
 | `make crawl` crashes with "Executable doesn't exist" | Playwright browser not downloaded | `python -m playwright install chromium` |
 | `make crawl` fails with "libnspr4.so: cannot open shared object file" | Missing Chromium system libraries on Linux | `python -m playwright install-deps chromium` (requires root/sudo) |
 | `make doctor` shows "manifest not found" but data exists | Data folder wrong case or path (`Data/` vs `data/`) | Rename to `data/` or set `DATA_DIR=/path/to/data` in `.env` |
