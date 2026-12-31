@@ -499,6 +499,7 @@ product in the question and enable `AUTO_PRODUCT_ROUTING` for ZIA, ZPA and ZDX):
 
 Attached images are enforced: hosted models refuse them. Pasted text is **not** filtered
 and goes to the provider of the model you selected, so pick an `ollama-*` model before pasting.
+Set `LOGS_LOCAL_ONLY=true` to make hosted models refuse text detected as a log (heuristic).
 
 | Data type | Safe provider | Unsafe providers |
 |-----------|--------------|-----------------|
@@ -970,6 +971,7 @@ Run `make validate-config` after any change.
 | `API_KEY` | `zih-api` | **Change before team deployment.** The rag-api logs a warning at startup if the default is still set. |
 | `WEBUI_SECRET_KEY` | `change-me-in-production` | JWT signing key for OpenWebUI sessions. **Must be changed for any shared deployment.** Generate: `openssl rand -hex 32` |
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | Never use `*`. Comma-separated list for multiple UIs |
+| `LOGS_LOCAL_ONLY` | `false` | `true` refuses detected logs unless an Ollama model is selected |
 
 ### Scenario Presets
 

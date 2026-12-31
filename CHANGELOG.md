@@ -25,6 +25,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
 
 ### Security
+- New `LOGS_LOCAL_ONLY` setting (off by default) refuses pasted logs on hosted models.
 - Requests with attached images are refused (400) unless the selected model is local (Ollama). Previously a screenshot was forwarded to whichever hosted provider was selected.
 
 ### Fixed (Docker)

@@ -14,3 +14,12 @@
 {"question": "Where are the App Connector settings configured?", "expected_urls": ["https://help.zscaler.com/zpa/configuring-app-connectors-settings"]}
 {"question": "How do network connector groups work?", "expected_urls": ["https://help.zscaler.com/zpa/about-network-connector-groups"]}
 {"question": "Explain how SSL/TLS inspection works in Zscaler", "expected_urls": ["https://help.zscaler.com/zia/understanding-ssltls"]}
+{"question": "An App Connector shows as disconnected in the Admin Portal. Where can I check its status and diagnostics?", "expected_urls": ["https://help.zscaler.com/zpa/accessing-app-connector-status-diagnostics"]}
+{"question": "What do the fields in the App Connector status log mean?", "expected_urls": ["https://help.zscaler.com/zpa/understanding-app-connector-status-log-fields"]}
+{"question": "Users say web browsing has become very slow since we turned on ZIA", "expected_urls": ["https://help.zscaler.com/troubleshooting-runbooks/zia-performance-troubleshooting-runbook"]}
+{"question": "Traffic from a branch office is not reaching the Zscaler cloud at all", "expected_urls": ["https://help.zscaler.com/troubleshooting-runbooks/zia-traffic-forwarding-troubleshooting-runbook"]}
+{"question": "A user cannot sign in and sees an authentication error code from ZIA", "expected_urls": ["https://help.zscaler.com/zia/zia-authentication-error-codes"]}
+{"question": "Browser Access shows an error page with a code. Where do I find what it means?", "expected_urls": ["https://help.zscaler.com/zpa/locating-browser-access-error-codes"]}
+{"question": "We need video streaming to stop saturating the office internet link", "expected_urls": ["https://help.zscaler.com/zia/about-bandwidth-control", "https://help.zscaler.com/zia/configuring-bandwidth-control-policy", "https://help.zscaler.com/zia/bandwidth-control-policy-example"]}
+{"question": "Can private application traffic be encrypted a second time inside the tunnel?", "expected_urls": ["https://help.zscaler.com/zpa/understanding-double-encryption"]}
+{"question": "Which CA certificate should we use so browsers trust inspected HTTPS traffic?", "expected_urls": ["https://help.zscaler.com/zia/choosing-ca-certificate-ssltls-inspection"]}
