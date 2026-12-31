@@ -131,8 +131,8 @@ Edit `.env` and fill in the keys you will use:
 GROQ_API_KEY=gsk_...           # free tier, fast — recommended for text queries
 OPENROUTER_API_KEY=sk-or-...   # optional, wider model selection
 
-# Required for Ollama with the Docker stack (the API runs in a container)
-OLLAMA_BASE_URL=http://ollama:11434
+# The Docker API already uses http://ollama:11434. Only for an Ollama installed on the host:
+# OLLAMA_DOCKER_URL=http://host.docker.internal:11434
 ```
 
 Leave all other values at their defaults for first-time setup.
@@ -424,19 +424,16 @@ Do this when the embedding model changes:
 python scripts/ingest.py --reset   # drops the collection and re-indexes data/raw/*.md
 ```
 
-If Qdrant itself is corrupted or will not start, remove only its volume:
+If Qdrant itself is corrupted or will not start, remove its volume:
 
 ```bash
-docker compose down
-docker volume ls                              # find the *_qdrant_storage volume
-docker volume rm <project>_qdrant_storage
-make up
+make reset-db   # removes only the Qdrant volume
 make ingest
+make up
 ```
 
-> **Warning:** `make reset-db` runs `docker compose down -v`, which deletes **all** volumes:
-> the index, OpenWebUI accounts and chat history, and any pulled Ollama models.
-> Raw `.md` files in `data/raw/` survive (bind mount).
+OpenWebUI accounts, chat history, Ollama models and `data/raw/` are kept.
+`make clean` is the command that deletes everything.
 
 ### 4.5 Embedding model change
 
@@ -500,8 +497,8 @@ product in the question and enable `AUTO_PRODUCT_ROUTING` for ZIA, ZPA and ZDX):
 
 **Internal logs and screenshots must only be sent to Ollama (local).**
 
-The application does **not** enforce this: whatever you type or attach goes to the
-provider of the model you selected. Pick an `ollama-*` model before pasting.
+Attached images are enforced: hosted models refuse them. Pasted text is **not** filtered
+and goes to the provider of the model you selected, so pick an `ollama-*` model before pasting.
 
 | Data type | Safe provider | Unsafe providers |
 |-----------|--------------|-----------------|
@@ -830,7 +827,7 @@ Zscaler term. Include the timestamps when pasting.
 Only these models support vision:
 `ollama-llama3-2-vision`, `ollama-llava`, `ollama-moondream`, `ollama-qwen2-vl:7b`
 
-An image attached while a cloud model is selected is still sent to that provider.
+An image attached while a cloud model is selected is refused with a 400 error.
 
 ### 7.3 Ingest issues
 
@@ -933,7 +930,8 @@ Run `make validate-config` after any change.
 | `OPENAI_API_KEY` | — | platform.openai.com; US servers — never for internal data |
 | `ANTHROPIC_API_KEY` | — | console.anthropic.com; US servers — never for internal data |
 | `OPENROUTER_API_KEY` | — | openrouter.ai; pay-per-use; US servers — never for internal data |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Change to `http://ollama:11434` inside Docker |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | For host scripts |
+| `OLLAMA_DOCKER_URL` | `http://ollama:11434` | Ollama address as seen by the Docker API |
 | `DEFAULT_PROVIDER` | `groq` | `groq` \| `openrouter` \| `openai` \| `anthropic` \| `ollama` |
 | `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Must match a model the default provider supports |
 

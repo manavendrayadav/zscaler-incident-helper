@@ -33,7 +33,7 @@ This tool is designed to process **internal Zscaler incident logs and screenshot
 - Queries sent to **Groq** are processed on Groq's US-based servers
 - Queries sent to **OpenRouter** are processed on OpenRouter's US-based servers
 - Queries sent to **OpenAI** or **Anthropic** are processed on those providers' servers
-- Attached screenshots go to the selected provider too; the application does not block this
+- Attached screenshots are refused for hosted providers; pasted text (including logs) is not filtered
 - **Never send internal logs, employee data, or sensitive incident details to any hosted provider**
 
 ### Recommended deployment

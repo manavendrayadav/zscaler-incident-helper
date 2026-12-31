@@ -193,7 +193,7 @@ Configuration changes to prevent recurrence.
 
 **This is the most important section if you handle sensitive data.**
 
-When you select a model, your query text **and any attached image** are sent to that model's provider. The app does not block sensitive content, so choosing the right model is up to you.
+When you select a model, your query text is sent to that model's provider. Attached images are only accepted by local Ollama models, but pasted text is not filtered, so choosing the right model is up to you.
 
 ### OpenAI and Anthropic (`zih/openai-*`, `zih/anthropic-*`)
 - ✅ Use for: General questions with no internal data
@@ -230,8 +230,7 @@ Is the query content sensitive?
               Select: zih/groq-llama-3-3-70b-versatile
 ```
 
-**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-vl:7b`). With the Docker stack, set `OLLAMA_BASE_URL=http://ollama:11434` in `.env`.
-
+**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-vl:7b`).
 ---
 
 ## 9. Example 1 — ZPA App Connector issue

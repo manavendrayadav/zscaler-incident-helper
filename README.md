@@ -76,7 +76,6 @@ cd zscaler-incident-helper
 
 # 2. Configure — add at minimum GROQ_API_KEY (free at console.groq.com)
 cp .env.example .env
-# Also set: OLLAMA_BASE_URL=http://ollama:11434  (only if you use Ollama)
 
 # 3. Install host Python deps (needed for make crawl / make ingest / make doctor)
 make setup
@@ -96,7 +95,7 @@ open http://localhost:3000   # or visit manually
 
 Sign up on first visit (first user becomes admin) → Settings → Connections → verify `http://rag-api:8000/v1` is listed → select a `zih/` model → start chatting.
 
-> **Privacy:** an attached screenshot or pasted log is sent to whichever model you select. Choose a `zih/ollama-*` model for anything internal. The app does not enforce this.
+> **Privacy:** attached screenshots are accepted only by local `zih/ollama-*` models. Pasted text, including logs, goes to whichever model you select, so choose a local one for anything internal.
 
 **Check everything is healthy:**
 ```bash
@@ -117,7 +116,7 @@ Copy `.env.example` to `.env` and fill in your values.
 | `OPENAI_API_KEY` | _(optional)_ | [platform.openai.com](https://platform.openai.com) |
 | `ANTHROPIC_API_KEY` | _(optional)_ | [console.anthropic.com](https://console.anthropic.com) |
 | `OPENROUTER_API_KEY` | _(optional)_ | [openrouter.ai](https://openrouter.ai) |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint. Set `http://ollama:11434` when using the Docker stack |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint for host scripts. The Docker API uses `OLLAMA_DOCKER_URL` (default `http://ollama:11434`) |
 | `DEFAULT_PROVIDER` | `groq` | LLM provider used when none specified |
 | `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Model used when none specified |
 | `QDRANT_HOST` | `localhost` | Qdrant hostname (docker-compose sets `qdrant` for the API) |
@@ -267,7 +266,7 @@ The golden set in [`eval/golden.jsonl`](eval/golden.jsonl) is a small seed set; 
 | `make update` | Incremental crawl of new/changed pages only (no embedding) |
 | `make doctor` | System health check |
 | `make down` | Stop all services |
-| `make reset-db` | **Destructive:** removes all Docker volumes, including OpenWebUI accounts and chat history |
+| `make reset-db` | Wipe the Qdrant index only; chat history and Ollama models are kept |
 | `make ingest-contextual` | Re-index with LLM-written context per chunk (one LLM call per chunk) |
 | `make eval` | Score retrieval against the golden set |
 | `make validate-config` | Pre-flight check of keys, Qdrant and embedding size |

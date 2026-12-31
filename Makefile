@@ -14,7 +14,7 @@ help:
 	@echo "  make logs             Tail rag-api logs"
 	@echo "  make logs-crawl4ai    Tail crawl4ai logs"
 	@echo "  make shell            Open shell in rag-api container"
-	@echo "  make reset-db         Wipe Qdrant volume and restart (fresh index)"
+	@echo "  make reset-db         Wipe the Qdrant index only (chat history is kept)"
 	@echo ""
 	@echo "  Knowledge base"
 	@echo "  make crawl            Crawl Zscaler docs — saves markdown only, no embedding (CPU safe)"
@@ -123,9 +123,7 @@ shell:
 	docker compose exec rag-api bash
 
 reset-db:
-	docker compose down -v
-	docker compose up -d qdrant
-	@echo "Qdrant volume wiped. Run 'make ingest' to re-index."
+	python scripts/reset_db.py
 
 doctor:
 	python scripts/doctor.py
