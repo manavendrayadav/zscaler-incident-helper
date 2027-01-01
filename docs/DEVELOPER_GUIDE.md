@@ -287,7 +287,7 @@ Zscalerhelper/
 │   ├── list_models.py   # Live model IDs per provider
 │   └── validate_config.py  # Pre-flight config validator
 ├── config.py            # Config class: reads .env via python-dotenv
-├── version.py           # __version__ = "1.0.0"
+├── version.py           # __version__ = "1.1.0"
 ├── docker-compose.yml   # 5-service stack
 ├── Dockerfile           # python:3.12-slim + bge-m3 + cross-encoder baked in
 └── Makefile             # Targets for setup, ingest, eval, checks

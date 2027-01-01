@@ -28,3 +28,6 @@ data/crawl_*.log
 build/
 *.whl
 
+# graphify knowledge graph (generated locally)
+graphify-out/
+

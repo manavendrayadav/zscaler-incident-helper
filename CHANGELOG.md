@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [1.1.0] — 2027-01-01
+
+Not yet tested live: the full `make up` stack, the crawler, the chat UI, Ollama and hosted providers other than Groq.
+
 ### Added
 - **Retrieval eval harness** — `make eval` scores Hit@k / Recall@k / MRR against `eval/golden.jsonl`, saves each run to `eval/results/` and diffs against an earlier one (`--compare`). Add real incident questions to the golden set.
 - **Configurable reranker** — `RERANKER_MODEL` (default unchanged); the Docker build bakes the chosen model into the image. Candidate: `tomaarsen/Qwen3-Reranker-0.6B-seq-cls`.
@@ -78,4 +82,5 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 | Version | Date | Notes |
 |---------|------|-------|
+| 1.1.0 | 2027-01-01 | Current hosted models, provider and model ID fixes, retrieval eval harness |
 | 1.0.0 | 2026-05-30 | Initial public release |

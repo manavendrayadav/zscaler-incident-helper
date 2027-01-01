@@ -80,7 +80,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Zscaler RAG API",
     description="OpenAI-compatible RAG API for Zscaler incident resolution",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
