@@ -142,8 +142,11 @@ Leave all other values at their defaults for first-time setup.
 Several `make` commands (`make crawl`, `make ingest`, `make doctor`, `make validate-config`) run Python scripts **directly on your host machine**, outside of Docker. Install their dependencies once:
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate   # Windows PowerShell: python -m venv .venv; .venv\Scripts\Activate.ps1
 make setup
 ```
+
+The virtual environment is needed on recent Linux distributions, which block system-wide `pip` installs. Activate it again in each new terminal.
 
 This installs all packages from `requirements.txt` into your host Python environment and installs the Playwright Chromium browser (used as a fallback crawler) via `python -m playwright install chromium` — the module form works on all platforms, including Windows where the bare `playwright` CLI may not be in PATH. Re-run this after pulling new versions of the project.
 
@@ -1013,10 +1016,12 @@ SPARSE_ENABLED=false
 
 | Use case | RAM | CPU | Disk |
 |----------|-----|-----|------|
-| Groq only (no Ollama) | 8 GB | 4 cores | 15 GB |
-| Ollama text models | 16 GB | 8 cores | 25 GB |
-| Ollama vision (qwen2.5vl:7b) | 24 GB | 8 cores | 40 GB |
-| GPU acceleration | 16 GB + 8 GB VRAM | 4 cores | 40 GB |
+| Groq only (no Ollama) | 8 GB | 4 cores | 30 GB |
+| Ollama text models | 16 GB | 8 cores | 40 GB |
+| Ollama vision (qwen2.5vl:7b) | 24 GB | 8 cores | 55 GB |
+| GPU acceleration | 16 GB + 8 GB VRAM | 4 cores | 55 GB |
+
+Disk figures are free space and include room to build images. They are estimates: a full build has not been measured.
 
 ### RAM breakdown
 
@@ -1032,7 +1037,7 @@ SPARSE_ENABLED=false
 
 | Component | Size |
 |-----------|------|
-| Docker images (all) | ~10 GB |
+| Docker images | Open WebUI 6.7 GB, Crawl4AI 5.5 GB, Qdrant 0.3 GB, plus the API image (not measured) |
 | Crawled Markdown (`data/raw/`) | ~500 MB |
 | Qdrant vectors | ~2 GB |
 | Ollama models (optional) | 2–8 GB each |

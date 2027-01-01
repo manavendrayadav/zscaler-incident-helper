@@ -8,6 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-api.txt .
+# CPU-only PyTorch first: this container gets no GPU, and the default Linux wheel
+# pulls in several GB of CUDA libraries.
+RUN pip install --no-cache-dir --timeout 300 torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir --timeout 300 -r requirements-api.txt
 
 # ── Pre-download models at build time ────────────────────────────────────────
