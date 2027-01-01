@@ -1,3 +1,5 @@
+from typing import Any
+
 from openai import OpenAI
 
 from config import cfg
@@ -14,7 +16,7 @@ DEFAULT_MODELS = [
     "llama3.2-vision",  # reads screenshots + attached images
     "llava",  # classic vision model (7B / 13B)
     "moondream",  # lightweight vision (2B, fast on CPU)
-    "qwen2-vl:7b",  # best-in-class vision for reading text in screenshots
+    "qwen2.5vl:7b",  # best-in-class vision for reading text in screenshots
 ]
 
 
@@ -33,14 +35,15 @@ class OllamaProvider(BaseLLMProvider):
         temperature: float = 0.3,
         max_tokens: int = 2048,
     ) -> LLMResponse:
+        payload: Any = [{"role": m.role, "content": m.content} for m in messages]
         resp = self._client.chat.completions.create(
             model=model,
-            messages=[{"role": m.role, "content": m.content} for m in messages],
+            messages=payload,
             temperature=temperature,
             max_tokens=max_tokens,
         )
         return LLMResponse(
-            content=resp.choices[0].message.content,
+            content=resp.choices[0].message.content or "",
             model=model,
             provider=self.name,
             prompt_tokens=resp.usage.prompt_tokens if resp.usage else 0,

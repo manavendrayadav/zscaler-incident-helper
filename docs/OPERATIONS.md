@@ -226,7 +226,7 @@ not receive this data. See [§6 LLM Provider Configuration](#6-llm-provider-conf
 
 ```bash
 make ollama-setup        # Starts Ollama container + pulls llama3.2 + llama3.2-vision
-make ollama-vision       # Optional: also pull llava, moondream, qwen2-vl:7b
+make ollama-vision       # Optional: also pull llava, moondream, qwen2.5vl:7b
 ```
 
 ### 2.7 Verify health
@@ -325,7 +325,7 @@ curl -s -H "Authorization: Bearer zih-api" http://localhost:8000/v1/models
 curl -s -X POST http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer zih-api" \
   -H "Content-Type: application/json" \
-  -d '{"model":"zih/groq-llama-3-3-70b-versatile",
+  -d '{"model":"zih/groq-openai-gpt-oss-120b",
        "messages":[{"role":"user","content":"ZPA tunnel down causes"}]}' \
   | python -m json.tool
 ```
@@ -482,7 +482,7 @@ To scope a query, send `product_filter` through the API (OpenWebUI users can nam
 product in the question and enable `AUTO_PRODUCT_ROUTING` for ZIA, ZPA and ZDX):
 ```json
 {
-  "model": "zih/groq-llama-3-3-70b-versatile",
+  "model": "zih/groq-openai-gpt-oss-120b",
   "messages": [{"role": "user", "content": "App Connector TUNNEL_DOWN"}],
   "product_filter": "zpa"
 }
@@ -514,7 +514,7 @@ See [§6.6 Ollama Setup](#66-ollama-local--private-llm) to enable Ollama before 
 ### 5.1 Mode 1: General question (no internal data)
 
 1. Open `http://localhost:3000`
-2. Select a cloud model (e.g. `zih/groq-llama-3-3-70b-versatile`)
+2. Select a cloud model (e.g. `zih/groq-openai-gpt-oss-120b`)
 3. Ask your question in plain English
 
 **Good query patterns:**
@@ -558,13 +558,13 @@ Auto-detection needs at least four lines containing a timestamp, or error keywor
 
 **Requirements:**
 - Ollama must be running with a vision-capable model
-- Recommended: `qwen2-vl:7b` (DocVQA 93.1, best text-in-image accuracy)
+- Recommended: `qwen2.5vl:7b` (reads text in screenshots well)
 
 ```bash
-make ollama-vision   # pulls llava, moondream, qwen2-vl:7b
+make ollama-vision   # pulls llava, moondream, qwen2.5vl:7b
 ```
 
-1. In OpenWebUI, select `zih/ollama-qwen2-vl:7b`
+1. In OpenWebUI, select `zih/ollama-qwen2-5vl:7b`
 2. Click the paperclip icon and attach your screenshot
 3. Type your question, or send the image — the system analyses it automatically
 
@@ -597,7 +597,7 @@ If the RAG system cannot find relevant documentation:
 
 | Provider | Where data goes | Use for | Requires |
 |----------|-----------------|---------|----------|
-| OpenAI | OpenAI cloud (US) | GPT-4o / GPT-4o-mini queries | `OPENAI_API_KEY` |
+| OpenAI | OpenAI cloud (US) | GPT-6 / GPT-5.6 queries | `OPENAI_API_KEY` |
 | Anthropic | Anthropic cloud (US) | Claude Opus / Sonnet / Haiku queries | `ANTHROPIC_API_KEY` |
 | Groq | Groq cloud (US) | Fast text queries, no internal data | `GROQ_API_KEY` |
 | OpenRouter | OpenRouter cloud (US) | Wider model selection | `OPENROUTER_API_KEY` |
@@ -609,15 +609,13 @@ If the RAG system cannot find relevant documentation:
 # .env
 GROQ_API_KEY=gsk_...
 DEFAULT_PROVIDER=groq
-DEFAULT_MODEL=llama-3.3-70b-versatile
+DEFAULT_MODEL=openai/gpt-oss-120b
 ```
 
 | OpenWebUI model ID | Groq model | Notes |
 |--------------------|------------|-------|
-| `zih/groq-llama-3-3-70b-versatile` | llama-3.3-70b-versatile | Best quality, default |
-| `zih/groq-llama-3-1-8b-instant` | llama-3.1-8b-instant | Fastest |
-| `zih/groq-mixtral-8x7b-32768` | mixtral-8x7b-32768 | Long context (32k tokens) |
-| `zih/groq-gemma2-9b-it` | gemma2-9b-it | Google Gemma2 |
+| `zih/groq-openai-gpt-oss-120b` | openai/gpt-oss-120b | Best quality, default |
+| `zih/groq-openai-gpt-oss-20b` | openai/gpt-oss-20b | Faster, cheaper |
 
 Get your key at `console.groq.com` — free tier is sufficient for team use.
 
@@ -630,10 +628,9 @@ OPENAI_API_KEY=sk-...
 
 | OpenWebUI model ID | OpenAI model | Notes |
 |--------------------|-------------|-------|
-| `zih/openai-gpt-4o` | gpt-4o | Strongest reasoning |
-| `zih/openai-gpt-4o-mini` | gpt-4o-mini | Fast, cost-effective |
-| `zih/openai-gpt-4-turbo` | gpt-4-turbo | Long context (128k) |
-| `zih/openai-gpt-3-5-turbo` | gpt-3.5-turbo | Fastest, cheapest |
+| `zih/openai-gpt-6-luna` | gpt-6-luna | Default |
+| `zih/openai-gpt-5-6-terra` | gpt-5.6-terra | Larger model |
+| `zih/openai-gpt-5-6-sol` | gpt-5.6-sol | Largest of the three |
 
 Get your key at `platform.openai.com`. US-based — **never send internal logs or screenshots.**
 
@@ -651,8 +648,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `zih/anthropic-claude-sonnet-5-6` | claude-sonnet-5-6 | Balanced speed/quality |
 | `zih/anthropic-claude-haiku-5-5` | claude-haiku-5-5 | Fastest, default |
 
-Older 4.x IDs (`claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-3-5`) are still listed so
-existing selections keep working. Run `python scripts/list_models.py` to see the IDs your keys can use.
+Run `python scripts/list_models.py` to see the IDs your keys can use.
 
 Get your key at `console.anthropic.com`. US-based (SOC 2 compliant) — **never send internal logs or screenshots.**
 
@@ -674,7 +670,7 @@ Required for log analysis and screenshot investigation.
 **First-time setup:**
 ```bash
 make ollama-setup        # Starts container + pulls llama3.2 + llama3.2-vision
-make ollama-vision       # Optional: pull llava, moondream, qwen2-vl:7b
+make ollama-vision       # Optional: pull llava, moondream, qwen2.5vl:7b
 ```
 
 **Available models:**
@@ -687,7 +683,7 @@ make ollama-vision       # Optional: pull llava, moondream, qwen2-vl:7b
 | `zih/ollama-llama3-2-vision` | llama3.2-vision | Vision | 8 GB |
 | `zih/ollama-llava` | llava:7b | Vision | 6 GB |
 | `zih/ollama-moondream` | moondream:1.8b | Vision | 2 GB |
-| `zih/ollama-qwen2-vl:7b` | qwen2-vl:7b | Vision | 8 GB |
+| `zih/ollama-qwen2-5vl:7b` | qwen2.5vl:7b | Vision | 8 GB |
 
 **GPU acceleration (optional but recommended for vision models):**
 
@@ -827,7 +823,7 @@ Zscaler term. Include the timestamps when pasting.
 **Vision model returns "I cannot see the image"**
 
 Only these models support vision:
-`ollama-llama3-2-vision`, `ollama-llava`, `ollama-moondream`, `ollama-qwen2-vl:7b`
+`ollama-llama3-2-vision`, `ollama-llava`, `ollama-moondream`, `ollama-qwen2-5vl:7b`
 
 An image attached while a cloud model is selected is refused with a 400 error.
 
@@ -935,7 +931,7 @@ Run `make validate-config` after any change.
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | For host scripts |
 | `OLLAMA_DOCKER_URL` | `http://ollama:11434` | Ollama address as seen by the Docker API |
 | `DEFAULT_PROVIDER` | `groq` | `groq` \| `openrouter` \| `openai` \| `anthropic` \| `ollama` |
-| `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Must match a model the default provider supports |
+| `DEFAULT_MODEL` | `openai/gpt-oss-120b` | Must match a model the default provider supports |
 
 ### Qdrant Connection
 
@@ -1019,7 +1015,7 @@ SPARSE_ENABLED=false
 |----------|-----|-----|------|
 | Groq only (no Ollama) | 8 GB | 4 cores | 15 GB |
 | Ollama text models | 16 GB | 8 cores | 25 GB |
-| Ollama vision (qwen2-vl:7b) | 24 GB | 8 cores | 40 GB |
+| Ollama vision (qwen2.5vl:7b) | 24 GB | 8 cores | 40 GB |
 | GPU acceleration | 16 GB + 8 GB VRAM | 4 cores | 40 GB |
 
 ### RAM breakdown
@@ -1030,7 +1026,7 @@ SPARSE_ENABLED=false
 | Qdrant | 0.5 GB | 1 GB |
 | OpenWebUI | 0.3 GB | 0.5 GB |
 | Ollama llama3.2:3b | 4 GB | 4 GB |
-| Ollama qwen2-vl:7b | 8 GB | 8 GB |
+| Ollama qwen2.5vl:7b | 8 GB | 8 GB |
 
 ### Disk breakdown
 

@@ -28,7 +28,7 @@ Full local setup, test guide, VS Code debug config: **[docs/DEVELOPER_GUIDE.md Â
 ## Commit message format
 
 ```
-feat: add qwen2-vl:7b to Ollama vision models
+feat: add qwen2.5vl:7b to Ollama vision models
 fix: increase Qdrant upsert timeout to 120s
 docs: update LLM provider table in OPERATIONS.md
 test: add unit tests for log_parser product detection

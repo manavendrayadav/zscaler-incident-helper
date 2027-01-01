@@ -26,7 +26,7 @@ help:
 	@echo ""
 	@echo "  Ollama (local/private LLM)"
 	@echo "  make ollama-setup     Start Ollama + pull llama3.2 + llama3.2-vision"
-	@echo "  make ollama-vision    Pull additional vision models (llava, moondream, qwen2-vl)"
+	@echo "  make ollama-vision    Pull additional vision models (llava, moondream, qwen2.5vl)"
 	@echo ""
 	@echo "  Health & validation"
 	@echo "  make doctor           Rich terminal health check of the full stack"
@@ -146,10 +146,10 @@ ollama-setup:
 ollama-vision:
 	docker exec zih-ollama ollama pull llava
 	docker exec zih-ollama ollama pull moondream
-	docker exec zih-ollama ollama pull qwen2-vl:7b
+	docker exec zih-ollama ollama pull qwen2.5vl:7b
 	@echo ""
-	@echo "Vision models ready: llava, moondream, qwen2-vl:7b"
-	@echo "qwen2-vl:7b is recommended for reading text in screenshots (DocVQA 93.1)."
+	@echo "Vision models ready: llava, moondream, qwen2.5vl:7b"
+	@echo "qwen2.5vl:7b is recommended for reading text in screenshots."
 	@echo ""
 
 validate-config:

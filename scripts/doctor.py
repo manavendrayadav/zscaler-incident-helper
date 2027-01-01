@@ -108,14 +108,10 @@ def test_groq_key() -> tuple[bool, str]:
     if not key:
         return False, "not set"
     try:
-        resp = httpx.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={
-                "model": "llama-3.1-8b-instant",
-                "messages": [{"role": "user", "content": "Hi"}],
-                "max_tokens": 3,
-            },
+        # Listing models checks the key without depending on a model that may be retired.
+        resp = httpx.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {key}"},
             timeout=8.0,
         )
         if resp.status_code == 200:

@@ -117,7 +117,7 @@ class TestAllModels:
 
         models = all_models()
         assert "openai" in models
-        assert "gpt-4o-mini" in models["openai"]
+        assert "gpt-6-luna" in models["openai"]
 
     def test_anthropic_has_models(self):
         from llm.factory import all_models

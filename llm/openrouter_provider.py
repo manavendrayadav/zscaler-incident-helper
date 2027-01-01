@@ -1,3 +1,5 @@
+from typing import Any
+
 from openai import OpenAI
 
 from config import cfg
@@ -8,10 +10,10 @@ from llm.base import BaseLLMProvider, LLMResponse, Message
 # unacceptable for a tool that processes internal corporate incident data.
 # See docs/DEVELOPER_GUIDE.md ADR-005 for the full rationale.
 MODELS = [
-    "anthropic/claude-sonnet-4-5",
-    "openai/gpt-4o-mini",
+    "anthropic/claude-sonnet-5.6",
+    "openai/gpt-6-luna",
     "meta-llama/llama-3.3-70b-instruct",
-    "google/gemini-flash-1.5",
+    "google/gemini-3.8-flash",
     "mistralai/mistral-nemo",
 ]
 
@@ -32,14 +34,15 @@ class OpenRouterProvider(BaseLLMProvider):
         temperature: float = 0.3,
         max_tokens: int = 2048,
     ) -> LLMResponse:
+        payload: Any = [{"role": m.role, "content": m.content} for m in messages]
         resp = self._client.chat.completions.create(
             model=model,
-            messages=[{"role": m.role, "content": m.content} for m in messages],
+            messages=payload,
             temperature=temperature,
             max_tokens=max_tokens,
         )
         return LLMResponse(
-            content=resp.choices[0].message.content,
+            content=resp.choices[0].message.content or "",
             model=model,
             provider=self.name,
             prompt_tokens=resp.usage.prompt_tokens if resp.usage else 0,

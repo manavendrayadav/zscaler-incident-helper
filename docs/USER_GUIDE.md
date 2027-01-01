@@ -227,10 +227,10 @@ Is the query content sensitive?
     │         Select: zih/ollama-llama3-2
     │
     └─ NO  → Use Groq:
-              Select: zih/groq-llama-3-3-70b-versatile
+              Select: zih/groq-openai-gpt-oss-120b
 ```
 
-**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-vl:7b`).
+**For screenshots:** Always use an Ollama vision model (`make ollama-vision`, then select `zih/ollama-qwen2-5vl:7b`).
 ---
 
 ## 9. Example 1 — ZPA App Connector issue
@@ -328,7 +328,7 @@ Naming the product helps search. With `AUTO_PRODUCT_ROUTING=true`, a question th
 ### Via the API (strict filter)
 ```json
 {
-  "model": "zih/groq-llama-3-3-70b-versatile",
+  "model": "zih/groq-openai-gpt-oss-120b",
   "messages": [{"role": "user", "content": "SSL inspection causing SAML auth failures"}],
   "product_filter": "zia"
 }
@@ -350,7 +350,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="zih/groq-llama-3-3-70b-versatile",
+    model="zih/groq-openai-gpt-oss-120b",
     messages=[{"role": "user", "content": "ZPA App Connector AUTH_FAILED causes?"}],
     temperature=0.3,
     extra_body={"top_k": 5, "product_filter": "zpa"},
@@ -366,7 +366,7 @@ response = requests.post(
     "http://localhost:8000/v1/chat/completions",
     headers={"Authorization": "Bearer zih-api"},
     json={
-        "model": "zih/groq-llama-3-3-70b-versatile",
+        "model": "zih/groq-openai-gpt-oss-120b",
         "messages": [{"role": "user", "content": "ZIA SSL bypass for M365?"}],
         "top_k": 5,
     },
@@ -380,7 +380,7 @@ print(response.json()["choices"][0]["message"]["content"])
 curl -s -X POST http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer zih-api" \
   -H "Content-Type: application/json" \
-  -d '{"model":"zih/groq-llama-3-3-70b-versatile",
+  -d '{"model":"zih/groq-openai-gpt-oss-120b",
        "messages":[{"role":"user","content":"ZIA PAC file for split tunneling"}],
        "top_k":5}' | python -m json.tool
 ```
@@ -391,9 +391,9 @@ For complete API documentation (all endpoints, error codes, vision format): see 
 
 ## 13. Example 5 — Screenshot with Ollama
 
-**Prerequisite:** `make ollama-vision` (pulls qwen2-vl:7b, llava, moondream)
+**Prerequisite:** `make ollama-vision` (pulls qwen2.5vl:7b, llava, moondream)
 
-1. Select model: `zih/ollama-qwen2-vl:7b`
+1. Select model: `zih/ollama-qwen2-5vl:7b`
 2. Click the **paperclip** icon
 3. Attach your screenshot
 4. Ask: "What error is shown and what does it mean?"
@@ -483,7 +483,7 @@ Alphabetical reference for every technical term. If a term isn't here, open a [G
 **Collection** — Qdrant's equivalent of a database table. `zscaler_docs` holds all ~13,800 embeddings with metadata.
 *Where it appears:* `pipeline/indexer.py`, `config.py` (`COLLECTION_NAME`)
 
-**Context window** — Maximum tokens an LLM can process per request. Groq's llama-3.3-70b has a 128k token window.
+**Context window** — Maximum tokens an LLM can process per request. Groq's gpt-oss-120b has a 131k token window.
 
 **Cosine similarity** — Similarity measure between two vectors; higher means closer in meaning.
 *Where it appears:* `pipeline/indexer.py` (`Distance.COSINE`)
