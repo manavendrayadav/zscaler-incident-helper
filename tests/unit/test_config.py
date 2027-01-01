@@ -34,7 +34,7 @@ class TestConfigDefaults:
 
     def test_default_model(self):
         cfg = self._fresh_config()
-        assert cfg.DEFAULT_MODEL == "llama-3.3-70b-versatile"
+        assert cfg.DEFAULT_MODEL == "openai/gpt-oss-120b"
 
     def test_default_qdrant_port_is_int(self):
         cfg = self._fresh_config()

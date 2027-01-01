@@ -16,7 +16,7 @@ class ChatMessageRequest(BaseModel):
 
 
 class ChatCompletionRequest(BaseModel):
-    model: str = "zih/groq-llama3-70b"
+    model: str = "zih/groq-openai-gpt-oss-120b"
     messages: list[ChatMessageRequest]
     temperature: float = Field(default=0.3, ge=0.0, le=2.0)
     max_tokens: int = Field(default=2048, ge=1, le=32768)

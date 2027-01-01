@@ -117,7 +117,7 @@ Copy `.env.example` to `.env` and fill in your values.
 | `OPENROUTER_API_KEY` | _(optional)_ | [openrouter.ai](https://openrouter.ai) |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint for host scripts. The Docker API uses `OLLAMA_DOCKER_URL` (default `http://ollama:11434`) |
 | `DEFAULT_PROVIDER` | `groq` | LLM provider used when none specified |
-| `DEFAULT_MODEL` | `llama-3.3-70b-versatile` | Model used when none specified |
+| `DEFAULT_MODEL` | `openai/gpt-oss-120b` | Model used when none specified |
 | `QDRANT_HOST` | `localhost` | Qdrant hostname (docker-compose sets `qdrant` for the API) |
 | `QDRANT_PORT` | `6333` | Qdrant port |
 | `COLLECTION_NAME` | `zscaler_docs` | Qdrant collection name |
@@ -139,11 +139,11 @@ See [`.env.example`](.env.example) for the full list.
 
 | Provider | Models | Notes |
 |---|---|---|
-| **Groq** | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant`, `mixtral-8x7b`, `gemma2-9b` | Free tier, fast |
-| **OpenAI** | `gpt-4o`, `gpt-4o-mini`, `gpt-4-turbo`, `gpt-3.5-turbo` | Pay-per-use |
-| **Anthropic** | `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` (older 4.x IDs still listed) | Pay-per-use |
-| **OpenRouter** | `anthropic/claude-sonnet-4-5`, `openai/gpt-4o-mini`, `meta-llama/llama-3.3-70b-instruct`, `google/gemini-flash-1.5`, `mistralai/mistral-nemo` | Pay-per-use aggregator |
-| **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `gemma2`, `qwen2.5`; vision: `llama3.2-vision`, `llava`, `moondream`, `qwen2-vl:7b` | **Fully local/private** |
+| **Groq** | `openai/gpt-oss-120b`, `openai/gpt-oss-20b` | Free tier, fast |
+| **OpenAI** | `gpt-6-luna`, `gpt-5.6-terra`, `gpt-5.6-sol` | Pay-per-use |
+| **Anthropic** | `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | Pay-per-use |
+| **OpenRouter** | `anthropic/claude-sonnet-5.6`, `openai/gpt-6-luna`, `meta-llama/llama-3.3-70b-instruct`, `google/gemini-3.8-flash`, `mistralai/mistral-nemo` | Pay-per-use aggregator |
+| **Ollama** | `llama3.2`, `llama3.1`, `mistral`, `phi3`, `gemma2`, `qwen2.5`; vision: `llama3.2-vision`, `llava`, `moondream`, `qwen2.5vl:7b` | **Fully local/private** |
 
 Hosted model IDs change over time; `python scripts/list_models.py` shows what your keys can use.
 
@@ -169,7 +169,7 @@ curl -s -X POST http://localhost:8000/v1/chat/completions \
   -H "Authorization: Bearer zih-api" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "zih/groq-llama-3-3-70b-versatile",
+    "model": "zih/groq-openai-gpt-oss-120b",
     "messages": [{"role": "user", "content": "ZPA App Connector is not connecting"}]
   }'
 ```

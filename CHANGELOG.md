@@ -22,6 +22,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Embedding cache records what it was built with (model, contextual on/off) and is no longer reused across different setups.
 
 ### Fixed
+- Retired hosted models replaced. The default is now `openai/gpt-oss-120b` (Groq shut down `llama-3.3-70b-versatile` for free and developer accounts); the OpenAI, OpenRouter and Anthropic lists were updated too. **If your `.env` sets `DEFAULT_MODEL`, update it.**
+- OpenRouter model IDs (any name containing `/`) could not be selected.
+- Claude requests failed: `temperature` is no longer sent, and thinking blocks are skipped when reading the reply.
+- The Ollama vision model `qwen2-vl:7b` does not exist in the Ollama registry; `make ollama-vision` now pulls `qwen2.5vl:7b`.
+- `make typecheck` passes again.
 - `ingest.py --reset` recreated a dense-only collection, which rejects hybrid (dense + sparse) upserts; it now builds the correct schema.
 - Chunks under a heading repeated on one page shared an ID and silently overwrote each other (52 of 13,802 chunks on the current corpus). Repeats now get their own ID; other IDs are unchanged. Run `make ingest` again to recover them in an existing index.
 

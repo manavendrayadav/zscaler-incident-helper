@@ -3,9 +3,9 @@ OpenAI-compatible FastAPI service for Zscaler RAG.
 OpenWebUI connects to /v1/chat/completions exactly as it would to the OpenAI API.
 
 Model naming convention:  zih/{provider}-{model-slug}
-  e.g.  zih/groq-llama3-70b
-        zih/openrouter-claude-3-5-sonnet
-        zih/ollama-llama3
+  e.g.  zih/groq-openai-gpt-oss-120b
+        zih/openrouter-anthropic-claude-sonnet-5-6
+        zih/ollama-llama3-2
 """
 
 import json
@@ -106,7 +106,7 @@ def verify_api_key(authorization: str = Header(default="")):
 
 def _parse_model_id(model_id: str) -> tuple[str, str]:
     """
-    Parse "zih/groq-llama3-70b" → ("groq", "llama-3.3-70b-versatile").
+    Parse "zih/groq-openai-gpt-oss-120b" → ("groq", "openai/gpt-oss-120b").
     Falls back to configured defaults if parsing fails.
     """
     # Strip prefix — support both current "zih/" and legacy "zscaler-rag/" for
@@ -124,13 +124,19 @@ def _parse_model_id(model_id: str) -> tuple[str, str]:
     return cfg.DEFAULT_PROVIDER, cfg.DEFAULT_MODEL
 
 
+def _slugify(model: str) -> str:
+    """Make a model name safe for use in a model ID."""
+    return model.replace(".", "-").replace("/", "-").replace("_", "-")
+
+
 def _slug_to_model(provider: str, slug: str) -> str:
-    """Convert a URL-safe slug like 'llama3-70b' back to 'llama-3.3-70b-versatile'."""
+    """Convert a slug like 'openai-gpt-oss-120b' back to 'openai/gpt-oss-120b'."""
     try:
         models = all_models().get(provider, [])
-        # Exact match first
-        if slug in models:
-            return slug
+        # Exact match first, as listed or as slugified by /v1/models
+        for m in models:
+            if slug in (m, _slugify(m)):
+                return m
         # Try replacing hyphens with dots / partial match
         for m in models:
             if slug.replace("-", "") in m.replace("-", "").replace(".", ""):
@@ -289,7 +295,7 @@ def list_models(_=Depends(verify_api_key)):
     ts = int(time.time())
     for provider, models in all_models().items():
         for model in models:
-            slug = model.replace(".", "-").replace("/", "-").replace("_", "-")
+            slug = _slugify(model)
             cards.append(ModelCard(id=f"zih/{provider}-{slug}", created=ts))
     return ModelListResponse(data=cards)
 

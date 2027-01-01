@@ -71,7 +71,8 @@ def make_llm_complete(provider_name: str | None = None, model: str | None = None
             [Message(role="user", content=prompt)],
             model=model_name,
             temperature=0.0,
-            max_tokens=150,
+            # A cap, not a target: reasoning models spend part of it before the answer.
+            max_tokens=1024,
         )
         return resp.content.strip()
 

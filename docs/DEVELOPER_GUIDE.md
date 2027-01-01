@@ -93,7 +93,7 @@ Crawl4AI starts independently — only needed for crawl operations.
 ```
 POST /v1/chat/completions
 Authorization: Bearer zih-api
-{"model": "zih/groq-llama-3-3-70b-versatile",
+{"model": "zih/groq-openai-gpt-oss-120b",
  "messages": [{"role": "user", "content": "ZPA tunnel down causes?"}]}
 ```
 
@@ -335,7 +335,7 @@ Returns all available model IDs in OpenAI format.
 **Request:**
 ```json
 {
-  "model": "zih/groq-llama-3-3-70b-versatile",
+  "model": "zih/groq-openai-gpt-oss-120b",
   "messages": [{"role": "user", "content": "ZPA App Connector AUTH_FAILED"}],
   "temperature": 0.3,
   "max_tokens": 2048,
@@ -378,16 +378,15 @@ Pattern: `zih/{provider}-{model-slug}` (`.`, `/`, `_` → `-`). The older `zscal
 
 | Model ID | Provider | Notes |
 |----------|----------|-------|
-| `zih/groq-llama-3-3-70b-versatile` | Groq | Best quality, default |
-| `zih/groq-llama-3-1-8b-instant` | Groq | Fastest |
-| `zih/groq-mixtral-8x7b-32768` | Groq | Long context (32k) |
+| `zih/groq-openai-gpt-oss-120b` | Groq | Best quality, default |
+| `zih/groq-openai-gpt-oss-20b` | Groq | Faster, cheaper |
 | `zih/openrouter-*` | OpenRouter | Requires key |
 | `zih/openai-*` | OpenAI | Requires key |
 | `zih/anthropic-*` | Anthropic | Requires key |
 | `zih/ollama-llama3-2` | Ollama | Local text |
 | `zih/ollama-llama3-2-vision` | Ollama | Local vision |
 | `zih/ollama-llava` | Ollama | Local vision |
-| `zih/ollama-qwen2-vl-7b` | Ollama | Best vision (DocVQA 93.1) |
+| `zih/ollama-qwen2-5vl:7b` | Ollama | Best vision for text in screenshots |
 
 Use `GET /v1/models` for the live authoritative list.
 
@@ -406,7 +405,7 @@ client = OpenAI(base_url="http://localhost:8000/v1", api_key="zih-api")
 b64 = base64.b64encode(Path("screenshot.png").read_bytes()).decode()
 
 response = client.chat.completions.create(
-    model="zih/ollama-qwen2-vl-7b",
+    model="zih/ollama-qwen2-5vl:7b",
     messages=[
         {
             "role": "user",

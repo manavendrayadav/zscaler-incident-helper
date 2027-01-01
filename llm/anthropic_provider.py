@@ -8,10 +8,6 @@ MODELS = [
     "claude-opus-5-6",
     "claude-sonnet-5-6",
     "claude-haiku-5-5",
-    # Older IDs kept so existing OpenWebUI model selections keep resolving.
-    "claude-opus-4-5",
-    "claude-sonnet-4-5",
-    "claude-haiku-3-5",
 ]
 
 
@@ -39,8 +35,8 @@ class AnthropicProvider(BaseLLMProvider):
 
         kwargs: dict = {
             "model": model,
+            # No temperature: Claude 5 models reject sampling parameters.
             "max_tokens": max_tokens,
-            "temperature": temperature,
             "messages": user_messages,
         }
         if system_content:
@@ -49,7 +45,8 @@ class AnthropicProvider(BaseLLMProvider):
         resp = self._client.messages.create(**kwargs)
 
         return LLMResponse(
-            content=resp.content[0].text,
+            # A thinking block can come before the text, so select by type.
+            content="".join(block.text for block in resp.content if block.type == "text"),
             model=resp.model,
             provider=self.name,
             prompt_tokens=resp.usage.input_tokens,
